@@ -16,8 +16,8 @@ import com.vis.json.fields.validation.VisJsonCommonsFields;
 /**
  * The synonyms given in the skill suggestions, each one pointing to the skill suggested with it: when a candidate
  * suggests PICK BY LIGHT with the synonyms PTL and PUT TO LIGHT, this entity gets {@code {skill: PTL, synonym: PICK BY
- * LIGHT}} and {@code {skill: PUT TO LIGHT, synonym: PICK BY LIGHT}}, written in a single bulk when the suggestion is
- * saved. A suggestion without synonyms writes nothing here.
+ * LIGHT}} and {@code {skill: PUT TO LIGHT, synonym: PICK BY LIGHT}}, one save each when the suggestion is saved (the
+ * vis API has no bulk). A suggestion without synonyms writes nothing here.
  * <p>
  * The key is the synonym ({@code skill}), so that the skill typed by the candidate is found by id (no query in an
  * online request): typing PTL, the candidate gets the suggestion of PICK BY LIGHT they already made, instead of

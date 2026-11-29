@@ -1,16 +1,11 @@
 package com.vis.business.skill;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import com.ccp.business.CcpBusiness;
 import com.ccp.constants.CcpOtherConstants;
 import com.ccp.decorators.CcpJsonRepresentation;
-import com.ccp.especifications.db.bulk.CcpBulkEntityOperationType;
-import com.ccp.especifications.db.bulk.CcpBulkItem;
 import com.ccp.especifications.db.utils.entity.CcpEntityOperationType;
-import com.jn.db.bulk.JnExecuteBulkOperation;
-import com.jn.utils.JnDeleteKeysFromCache;
 import com.vis.entities.VisEntitySkillPending;
 import com.jn.entities.JnEntityTicketDailyLimit;
 import com.jn.json.fields.validation.JnTicketQuotaGroups;
@@ -18,7 +13,7 @@ import com.vis.entities.VisEntitySkillSynonym;
 
 /**
  * Action of {@code VisServiceSkillSuggestion.SuggestSkill} once every check passed: saves the suggestion as pending,
- * records each of its synonyms in {@link VisEntitySkillSynonym} (pointing to the suggested skill, in a single bulk) and
+ * records each of its synonyms in {@link VisEntitySkillSynonym} (pointing to the suggested skill, one save each) and
  * spends the shared daily quota of the candidate ({@link JnEntityTicketDailyLimit}, {@code sharedTickets}).
  */
 public class VisBusinessSaveSkillSuggestionWithSynonyms implements CcpBusiness {
@@ -52,21 +47,19 @@ public class VisBusinessSaveSkillSuggestionWithSynonyms implements CcpBusiness {
 	}
 
 	/**
-	 * Records each synonym of the suggestion in {@link VisEntitySkillSynonym}, pointing to the suggested skill, in a
-	 * single bulk. A suggestion without synonyms writes nothing.
+	 * Records each synonym of the suggestion in {@link VisEntitySkillSynonym}, pointing to the suggested skill, one save
+	 * each: this runs inside the online request of the vis API, which has no {@code CcpBulkExecutor} (the bulk library
+	 * runs only in the consumers of the queues). A suggestion without synonyms writes nothing.
 	 */
 	private void saveSynonyms() {
 		String skill = this.json.getAsString(VisEntitySkillPending.Fields.skill);
 		List<String> synonyms = this.json.getAsStringList(VisEntitySkillPending.Fields.synonym);
-		List<CcpBulkItem> synonymItems = new ArrayList<>();
 		for (String synonym : synonyms) {
 			CcpJsonRepresentation synonymWithItsSkill = CcpOtherConstants.EMPTY_JSON
 					.put(VisEntitySkillSynonym.Fields.skill, synonym);
 			CcpJsonRepresentation synonymRecord = synonymWithItsSkill
 					.put(VisEntitySkillSynonym.Fields.synonym, skill);
-			List<CcpBulkItem> bulkItems = VisEntitySkillSynonym.ENTITY.toBulkItems(synonymRecord, CcpBulkEntityOperationType.create);
-			synonymItems.addAll(bulkItems);
+			VisEntitySkillSynonym.ENTITY.save(synonymRecord);
 		}
-		JnExecuteBulkOperation.INSTANCE.executeBulk(synonymItems, JnDeleteKeysFromCache.INSTANCE);
 	}
 }

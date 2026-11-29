@@ -52,7 +52,7 @@ public enum VisServiceSkillSuggestion implements JnService {
 	 * operator, so one per 24 hours. The refusals above send nothing and are checked first, so they do not spend the day.
 	 * <p>
 	 * Saving the suggestion also records each of its synonyms in {@link VisEntitySkillSynonym}, pointing to the
-	 * suggested skill, in a single bulk.
+	 * suggested skill, one save each.
 	 */
 	SuggestSkill{
 		/**
