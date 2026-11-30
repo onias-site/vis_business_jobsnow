@@ -10,7 +10,8 @@ import com.vis.entities.VisEntityResumeFilterDescription;
  * para alguém" of the screen {@code curriculos/buscar}, with the text filled in and the user logged in, saves it in
  * {@code vis_resume_filter_description} under the id of the filters and the e-mail of the session; the link then gets
  * {@code &email=<e-mail>}, and whoever opens it gets the text back ({@code VisBusinessGetTheResumeFilter}). Saving again
- * the same filters replaces the text. One write by id, synchronous: the entity has no bulk side effect.
+ * the same filters replaces the text. The write goes to the queue of the entity (asynchronous since 2026-11-30): the
+ * entity is disposable, and its save needs the bulk, which the vis API does not have.
  */
 public class VisBusinessSaveTheResumeFilterDescription implements CcpBusiness {
 

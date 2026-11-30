@@ -2,6 +2,7 @@ package com.vis.entities;
 
 import com.ccp.decorators.CcpJsonFieldName;
 import com.ccp.especifications.db.utils.entity.CcpEntity;
+import com.ccp.especifications.db.utils.entity.decorators.annotations.CcpEntityAsyncWriter;
 import com.ccp.especifications.db.utils.entity.decorators.annotations.CcpEntityCache;
 import com.ccp.especifications.db.utils.entity.decorators.annotations.CcpEntityDisposable;
 import com.ccp.especifications.db.utils.entity.decorators.annotations.CcpEntityFieldsTransformer;
@@ -13,6 +14,7 @@ import com.ccp.especifications.db.utils.entity.fields.annotations.CcpEntityField
 import com.ccp.json.validations.fields.annotations.CcpJsonCopyFieldValidationsFrom;
 import com.ccp.json.validations.fields.annotations.CcpJsonFieldValidatorRequired;
 import com.ccp.json.validations.fields.annotations.type.CcpJsonFieldTypeString;
+import com.jn.entities.decorators.engine.JnAsyncWriterEntity;
 import com.jn.entities.decorators.engine.JnDisposableEntity;
 import com.jn.entities.fields.transformers.JnJsonTransformersFieldsEntityDefault;
 import com.jn.json.fields.validation.JnJsonCommonsFields;
@@ -30,8 +32,13 @@ import com.jn.json.fields.validation.JnJsonCommonsFields;
  * {@code jn_disposable_record}, and is purged afterwards, so the same filters may have a text again on the next day (a
  * job posting of {@code /salvarVaga} or of a group is refused only while the text of its filters lasts). The texts saved
  * before were moved to the day 27/11/2026, as written at 22:00 (script 136).
+ * <p>
+ * Since 2026-11-30 its writes are asynchronous: the save of a disposable entity goes through the bulk, which the vis API
+ * does not have (since 2026-11-15), so the API only publishes the save to the queue of this entity and the consumer
+ * writes it.
  */
 @CcpEntityCache(3600)
+@CcpEntityAsyncWriter(JnAsyncWriterEntity.class)
 @CcpEntityDisposable(value = JnDisposableEntity.class, timeOption = CcpEntityExpurgableOptions.daily)
 @CcpEntityFieldsTransformer(JnJsonTransformersFieldsEntityDefault.class)
 @CcpEntityFieldsValidator(VisEntityResumeFilterDescription.Fields.class)
