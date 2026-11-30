@@ -19,5 +19,7 @@ public enum VisSupportBotCommands {
 	saveRecruiter,
 	/** Saves the text of a job posting in {@code vis_job_posting}, with the resumes that best answer it (since 2026-11-26). */
 	saveJobPosting,
+	/** Deletes a recruiter from {@code vis_recruiter} and its twin and records them as unsubscribed, by the e-mail (since 2026-11-30). */
+	deleteRecruiter,
 	;
 }

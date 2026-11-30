@@ -18,6 +18,8 @@ public enum VisCommandNamesInPortuguese implements CcpJsonFieldName{
 	saveRecruiter { public String getValue() { return "salvarRh"; } },
 	/** {@code /salvarVaga}. */
 	saveJobPosting { public String getValue() { return "salvarVaga"; } },
+	/** {@code /excluirRh}. */
+	deleteRecruiter { public String getValue() { return "excluirRh"; } },
 	/** {@code /receberMensagens}, of the user bot ({@link VisUserBotCommands}). */
 	receiveMessages { public String getValue() { return "receberMensagens"; } },
 	;

@@ -10,7 +10,9 @@ import com.ccp.especifications.db.crud.CcpGetEntityId;
 import com.ccp.especifications.db.utils.entity.CcpEntity;
 import com.ccp.flow.CcpErrorFlowDisturb;
 import com.ccp.json.validations.global.engine.CcpJsonValidationError;
+import com.ccp.process.CcpProcessStatus;
 import com.jn.json.fields.validation.JnJsonCommonsFields;
+import com.jn.messages.JnSystemMessage;
 import com.jn.utils.JnDeleteKeysFromCache;
 import com.vis.business.recruiter.VisBusinessPrepareRecruiter;
 import com.vis.entities.VisEntityRecruiter;
@@ -90,6 +92,20 @@ public class VisSupportSaveRecruiter implements CcpBusiness {
 	 * @throws CcpErrorFlowDisturb with {@code invalidEmail} when the address is not valid
 	 */
 	static CcpJsonRepresentation prepare(CcpJsonRepresentation session) {
+		CcpJsonRepresentation recruiter = prepare(session, VisSupportSaveRecruiterMessages.invalidEmail, VisSupportSaveRecruiterStatus.invalidEmail);
+		return recruiter;
+	}
+
+	/**
+	 * The record of the recruiter typed in the command, normalized, transformed and validated by the rules of the entity,
+	 * with the reply and the status of an invalid address of the command that runs it ({@code /deleteRecruiter} too).
+	 * @param session the session, with {@code email}
+	 * @param invalidEmailMessage the reply to an address that is not valid
+	 * @param invalidEmailStatus the status of an address that is not valid
+	 * @return the recruiter, with the source {@code support}
+	 * @throws CcpErrorFlowDisturb with {@code invalidEmailStatus} when the address is not valid
+	 */
+	static CcpJsonRepresentation prepare(CcpJsonRepresentation session, JnSystemMessage invalidEmailMessage, CcpProcessStatus invalidEmailStatus) {
 		String typedEmail = session.getAsString(JnJsonCommonsFields.email);
 		String trimmedEmail = typedEmail.trim();
 		String lowerEmail = trimmedEmail.toLowerCase();
@@ -99,8 +115,8 @@ public class VisSupportSaveRecruiter implements CcpBusiness {
 		boolean invalidAddress = false == emailWithoutAccents.isValid();
 
 		if(invalidAddress) {
-			CcpJsonRepresentation sessionWithReply = VisSupportSaveRecruiterConversation.reply(session, VisSupportSaveRecruiterMessages.invalidEmail, trimmedEmail);
-			return VisSupportSaveRecruiterStatus.invalidEmail.throwException(sessionWithReply);
+			CcpJsonRepresentation sessionWithReply = VisSupportSaveRecruiterConversation.reply(session, invalidEmailMessage, trimmedEmail);
+			return invalidEmailStatus.throwException(sessionWithReply);
 		}
 
 		String supportSource = VisEntityRecruiter.Sources.support.getValue();
@@ -110,8 +126,8 @@ public class VisSupportSaveRecruiter implements CcpBusiness {
 			CcpJsonRepresentation recruiter = VisBusinessPrepareRecruiter.INSTANCE.execute(recruiterInput);
 			return recruiter;
 		} catch (CcpJsonValidationError refusedByTheEntity) {
-			CcpJsonRepresentation sessionWithReply = VisSupportSaveRecruiterConversation.reply(session, VisSupportSaveRecruiterMessages.invalidEmail, trimmedEmail);
-			return VisSupportSaveRecruiterStatus.invalidEmail.throwException(sessionWithReply);
+			CcpJsonRepresentation sessionWithReply = VisSupportSaveRecruiterConversation.reply(session, invalidEmailMessage, trimmedEmail);
+			return invalidEmailStatus.throwException(sessionWithReply);
 		}
 	}
 }

@@ -5,9 +5,13 @@ import com.ccp.decorators.CcpJsonFieldName;
 import com.ccp.decorators.CcpJsonRepresentation;
 import com.jn.json.fields.validation.JnJsonCommonsFields;
 import com.jn.json.fields.validation.JnJsonInstantMessengerFields;
+import com.jn.messages.JnSystemMessage;
 import com.jn.utils.JnLanguage;
 
-/** The replies of the {@code saveRecruiter} command to the operator, in the language of the session. */
+/**
+ * The replies of the {@code saveRecruiter} and {@code deleteRecruiter} commands to the operator, in the language of the
+ * session.
+ */
 final class VisSupportSaveRecruiterConversation {
 
 	/** Utility class; not instantiable. */
@@ -27,7 +31,7 @@ final class VisSupportSaveRecruiterConversation {
 	 * @param email the e-mail shown in the text
 	 * @return the session with the reply
 	 */
-	static CcpJsonRepresentation reply(CcpJsonRepresentation session, VisSupportSaveRecruiterMessages message, String email) {
+	static CcpJsonRepresentation reply(CcpJsonRepresentation session, JnSystemMessage message, String email) {
 		JnLanguage language = getLanguage(session);
 		CcpJsonRepresentation parameters = CcpOtherConstants.EMPTY_JSON.put(JnJsonCommonsFields.email, email);
 		String text = message.getMessage(language, parameters);
