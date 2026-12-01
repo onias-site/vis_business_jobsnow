@@ -13,7 +13,7 @@ import com.vis.json.fields.validation.VisJsonFieldsResumeFilter;
  * the id of the filters in {@code vis_resume_filter} (the SHA-1 of the filters in their canonical form, since 2026-11-26;
  * before, the id of the document of the day) is the key of the cache of their count. Found in the cache, the count is answered from there, with no search and no write. Otherwise the
  * resumes are counted with the search of the position form, the count is cached for 1 hour under the id and the filters
- * are saved (discarded day by day; the same filters in any order are one record of the day); the save is asynchronous
+ * are saved (discarded week by week since 2026-11-30; the same filters in any order are one record of the week); the save is asynchronous
  * (the entity is disposable, and the REST APIs have no bulk), and the insertion, finding the count already cached, does
  * not search again ({@code VisBusinessCacheTheResumesOfTheFilter}).
  * The answer is the count plus the id, which the screen puts in its address.

@@ -28,12 +28,12 @@ import com.vis.json.transformers.VisJsonTransformerResumeFilterSortedFields;
  * The filters of a search of resumes (since 2026-11-25): the screen {@code curriculos/buscar} and the position form save
  * here every set of filters the user chooses (added, changed or removed), and the id of the record goes back to the
  * screen, which puts it in its address: opened with it, the screen reads the filters by this id and fills them in. The
- * records are discarded day by day (a record per set of filters would make the database huge), but the id holds no day
- * (since 2026-11-26; before, the id of the document of the day): it is the SHA-1 of the filters in their canonical form
- * (VisJsonTransformerResumeFilterId), so a link opens its filters for 24 hours after the last search of them, from the
- * document of the day or from its copy in jn_disposable_record (a search at 23:59 opens until 23:59 of the next day);
- * after that, the screen does nothing. The same filters in any order are one record of the day
- * (VisJsonTransformerResumeFilterSortedFields).
+ * records are discarded week by week (since 2026-11-30, script 138; before, day by day; a record per set of filters would
+ * make the database huge), but the id holds no period (since 2026-11-26; before, the id of the document of the day): it
+ * is the SHA-1 of the filters in their canonical form (VisJsonTransformerResumeFilterId), so a link opens its filters for
+ * 7 days after the last search of them, from the document of the week or from its copy in jn_disposable_record (a search
+ * on Saturday at 23:59 opens until 23:59 of the next Saturday); after that, the screen does nothing. The same filters in
+ * any order are one record of the week (VisJsonTransformerResumeFilterSortedFields).
  * <p>
  * The answer of the search of the resumes over the filters (the ids, how many they are and the averages) is kept for 1
  * hour in the cache, under the id of the record, so the same filters asked again in the hour do not search
@@ -48,7 +48,7 @@ import com.vis.json.transformers.VisJsonTransformerResumeFilterSortedFields;
  */
 @CcpEntityCache(3600)
 @CcpEntityAsyncWriter(JnAsyncWriterEntity.class)
-@CcpEntityDisposable(value = JnDisposableEntity.class, timeOption = CcpEntityExpurgableOptions.daily)
+@CcpEntityDisposable(value = JnDisposableEntity.class, timeOption = CcpEntityExpurgableOptions.weekly)
 @CcpEntityFieldsTransformer(JnJsonTransformersFieldsEntityDefault.class)
 @CcpEntityFieldsValidator(VisEntityResumeFilter.Fields.class)
 // the search of the resumes of the filters, cached under the id of the record

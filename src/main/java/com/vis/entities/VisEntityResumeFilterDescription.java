@@ -33,13 +33,17 @@ import com.jn.json.fields.validation.JnJsonCommonsFields;
  * job posting of {@code /salvarVaga} or of a group is refused only while the text of its filters lasts). The texts saved
  * before were moved to the day 27/11/2026, as written at 22:00 (script 136).
  * <p>
+ * Since 2026-11-30 the text is disposable by week: it lasts 7 days after its last save, and a job posting whose filters
+ * already have a text is refused for those 7 days. The texts of then were moved to the week of their write, as written
+ * at the moment kept by their copy (script 138).
+ * <p>
  * Since 2026-11-30 its writes are asynchronous: the save of a disposable entity goes through the bulk, which the vis API
  * does not have (since 2026-11-15), so the API only publishes the save to the queue of this entity and the consumer
  * writes it.
  */
 @CcpEntityCache(3600)
 @CcpEntityAsyncWriter(JnAsyncWriterEntity.class)
-@CcpEntityDisposable(value = JnDisposableEntity.class, timeOption = CcpEntityExpurgableOptions.daily)
+@CcpEntityDisposable(value = JnDisposableEntity.class, timeOption = CcpEntityExpurgableOptions.weekly)
 @CcpEntityFieldsTransformer(JnJsonTransformersFieldsEntityDefault.class)
 @CcpEntityFieldsValidator(VisEntityResumeFilterDescription.Fields.class)
 public class VisEntityResumeFilterDescription implements CcpEntityConfigurator {

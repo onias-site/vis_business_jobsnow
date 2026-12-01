@@ -23,8 +23,8 @@ import com.vis.entities.VisEntityResumeFilterDescription;
  * The filters of an id of {@code vis_resume_filter} (since 2026-11-25): the screen {@code curriculos/buscar} opened with
  * the id in its address fills the filters in with them. The id is the one the search answered
  * ({@code VisBusinessSearchResumesByTheFilter}), the hash of the filters, with no day (since 2026-11-26): the read finds
- * the document of the day or, on the next day, its copy in {@code jn_disposable_record}, valid for 24 hours after the
- * last search of the filters ({@code JnDisposableEntity}).
+ * the document of the week (of the day until 2026-11-30) or, in the next week, its copy in {@code jn_disposable_record},
+ * valid for 7 days after the last search of the filters ({@code JnDisposableEntity}).
  * <p>
  * With the e-mail too (since 2026-11-26, the link shared with the text of the position, {@code &email=}), the filters and
  * the text the user of that e-mail shared ({@code vis_resume_filter_description}) are read in one union all, and the text

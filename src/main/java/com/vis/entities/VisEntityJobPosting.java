@@ -65,13 +65,14 @@ import com.vis.json.transformers.VisJsonTransformerJobPostingId;
  * a day per recruiter ({@link VisBusinessSendTheResumesOfTheJobPosting}).</li>
  * </ol>
  * A refusal is handled by {@link VisBusinessLogTheRefusedJobPosting}, which only logs it, and cancels the save: the
- * job posting is not written, not grouped by hour and not published. The records are discarded day by day. Each one is also the child (its text and its id) of one group of
+ * job posting is not written, not grouped by hour and not published. The records are discarded week by week (since
+ * 2026-11-30; before, day by day): a record lasts 7 days after its last save (script 138). Each one is also the child (its text and its id) of one group of
  * {@link VisEntityVirtualJobPostingHour}: the day of the saving and one of the hours still to come in it, from the next
  * hour to 23, chosen by the millisecond of the saving (23 when saved at 23h).
  */
 @CcpEntityCache(3600)
 @CcpEntityAsyncWriter(JnAsyncWriterEntity.class)
-@CcpEntityDisposable(value = JnDisposableEntity.class, timeOption = CcpEntityExpurgableOptions.daily)
+@CcpEntityDisposable(value = JnDisposableEntity.class, timeOption = CcpEntityExpurgableOptions.weekly)
 @CcpEntityFieldsTransformer(JnJsonTransformersFieldsEntityDefault.class)
 @CcpEntityFieldsValidator(VisEntityJobPosting.Fields.class)
 // the recruiters of the e-mails of the text (registered even when the job posting is refused), the skills of the text,
