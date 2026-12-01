@@ -12,10 +12,13 @@ import com.ccp.decorators.CcpJsonFieldName;
 import com.ccp.decorators.CcpJsonRepresentation;
 import com.vis.business.compatibility.VisResumeRecruiterFacts;
 import com.jn.business.messages.JnMessageSenderExceptionHandler;
+import com.jn.business.messages.JnMessageSenderExceptionHandler.JnErrorMessageSenderFailed;
 import com.jn.business.messages.JnMessageType;
+import com.jn.entities.JnEntityEmailSuppressed;
 import com.jn.json.fields.validation.JnJsonCommonsFields;
 import com.jn.messages.JnEmailHtml;
 import com.jn.messages.JnSendMessageToUser;
+import com.vis.entities.VisEntityJobPostingEmailRecipient;
 import com.vis.entities.VisEntityRecruiter;
 import com.vis.entities.VisEntityRecruiterResumes;
 import com.vis.entities.VisEntityResume;
@@ -29,7 +32,9 @@ import com.vis.messages.VisMessages;
  * since 2026-11-27; until then the usual e-mail of resumes to the recruiters): the same table of the usual e-mail, opened
  * by the text of the job posting, without "see all" and with the subject of the first line of the text. As the e-mail of a single resume of a position, the dates of each resume are its
  * insertion and now, and no view is read. The list goes to {@code vis_recruiter_resumes}, so the recruiter gets no other
- * e-mail of resumes on the day ({@code VisBusinessSendResumesToRecruiters} skips who has the list of today).
+ * e-mail of resumes on the day ({@code VisBusinessSendResumesToRecruiters} skips who has the list of today). Since
+ * 2026-11-30, the recipient of an e-mail that went is recorded in {@code vis_job_posting_email_recipient}
+ * ({@link VisEntityJobPostingEmailRecipient}).
  */
 public class VisBusinessSendTheResumesToTheRecruiterOfTheJobPosting implements CcpBusiness {
 
@@ -98,17 +103,19 @@ public class VisBusinessSendTheResumesToTheRecruiterOfTheJobPosting implements C
 		String frontendUrl = linkAddresses.getAsString(VisRecruiterResumesFields.frontendUrl);
 		String visApiUrl = linkAddresses.getAsString(VisRecruiterResumesFields.visApiUrl);
 		String description = json.getAsString(Fields.description);
-		sendTheEmail(email, rows, description, frontendUrl, visApiUrl);
-		return CcpOtherConstants.EMPTY_JSON.put(Fields.sent, true);
+		boolean sent = sendTheEmail(email, rows, description, frontendUrl, visApiUrl);
+		return CcpOtherConstants.EMPTY_JSON.put(Fields.sent, sent);
 	}
 
 	/**
 	 * Writes the whole list of the recruiter in {@code vis_recruiter_resumes} (which keeps the other e-mails of resumes
 	 * away for the day) and sends the e-mail of the job posting with the first
 	 * {@value VisBusinessSendResumesToRecruiters#RESUMES_IN_THE_EMAIL}: the text of the job posting opens it, there is no
-	 * paragraph "see all", and the subject counts the resumes the e-mail shows and names the first line of the text.
+	 * paragraph "see all", and the subject counts the resumes the e-mail shows and names the first line of the text. When the
+	 * e-mail goes, its recipient is recorded in {@code vis_job_posting_email_recipient} (since 2026-11-30).
+	 * @return whether the e-mail went
 	 */
-	private static void sendTheEmail(String email, List<CcpJsonRepresentation> rowsWithSubjectItems, String description, String frontendUrl, String visApiUrl) {
+	private static boolean sendTheEmail(String email, List<CcpJsonRepresentation> rowsWithSubjectItems, String description, String frontendUrl, String visApiUrl) {
 		List<CcpJsonRepresentation> rows = new ArrayList<>();
 		for (CcpJsonRepresentation rowWithSubjectItems : rowsWithSubjectItems) {
 			CcpJsonRepresentation row = rowWithSubjectItems.removeFields(VisRecruiterResumesFields.subjectItems);
@@ -146,9 +153,44 @@ public class VisBusinessSendTheResumesToTheRecruiterOfTheJobPosting implements C
 				.put(VisRecruiterResumesFields.unsubscribeLink, unsubscribeLink)
 				.put(VisRecruiterResumesFields.totalOfResumes, shown)
 				.put(JnJsonCommonsFields.emailHeaders, emailHeaders);
+		boolean sent = send(message);
+
+		if(false == sent) {
+			return false;
+		}
+
+		CcpJsonRepresentation recipient = CcpOtherConstants.EMPTY_JSON.put(VisEntityJobPostingEmailRecipient.Fields.email, email);
+		VisEntityJobPostingEmailRecipient.ENTITY.save(recipient);
+		return true;
+	}
+
+	/**
+	 * Sends the e-mail and tells whether it went (since 2026-11-30). A suppressed address is not sent to (the sending would
+	 * only skip it, silently). A failure of the sending is recorded as a warning, as the {@code LENIENT} handler did until
+	 * then, and the e-mail did not go; the errors of the HTTP call (4xx, and 5xx after the retries) go on to the caller, as
+	 * before.
+	 * @param message the values of the e-mail
+	 * @return whether the e-mail went
+	 */
+	private static boolean send(CcpJsonRepresentation message) {
+		String email = message.getAsString(JnJsonCommonsFields.email);
+		CcpJsonRepresentation suppressionKey = CcpOtherConstants.EMPTY_JSON.put(JnEntityEmailSuppressed.Fields.email, email);
+		boolean suppressed = JnEntityEmailSuppressed.ENTITY.exists(suppressionKey);
+
+		if(suppressed) {
+			return false;
+		}
+
 		String topic = VisMessages.VisNotifyRecruiterAboutResumesOfTheJobPosting.class.getName();
 		JnMessageType[] messageTypes = {JnMessageType.email};
-		new JnSendMessageToUser().sendAllMessages(message, topic, messageTypes, JnMessageSenderExceptionHandler.LENIENT);
+		try {
+			new JnSendMessageToUser().sendAllMessages(message, topic, messageTypes, JnMessageSenderExceptionHandler.THROWS);
+			return true;
+		} catch (JnErrorMessageSenderFailed e) {
+			Throwable cause = e.getCause();
+			JnMessageSenderExceptionHandler.LENIENT.apply(cause);
+			return false;
+		}
 	}
 
 	/**
