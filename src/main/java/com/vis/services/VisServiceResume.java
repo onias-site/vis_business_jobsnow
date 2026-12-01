@@ -21,6 +21,7 @@ import com.vis.business.resume.VisBusinessChangeResumeStatusOncePerDay;
 import com.vis.business.resume.VisBusinessDeleteResumeAndSpendTheDay;
 import com.vis.business.resume.VisBusinessRefuseResumeNotFound;
 import com.vis.business.resume.VisBusinessRefuseResumeUpdateAlreadyRunToday;
+import com.vis.business.job.posting.VisBusinessJobPostingsOfTheResume;
 import com.vis.business.position.VisBusinessPositionsOfTheResume;
 import com.vis.business.position.VisBusinessRegisterInterestInThePosition;
 import com.vis.business.resume.VisBusinessResumeViewersOfTheMonth;
@@ -301,6 +302,29 @@ public enum VisServiceResume implements JnService {
 		 */
 		public Class<?> getJsonValidationClass() {
 			return VisBusinessPositionsOfTheResume.Fields.class;
+		}
+	},
+	/**
+	 * The job postings of {@code /saveJobPosting} of the current week whose search found the resume of the candidate logged
+	 * in (screen "Minhas vagas", tab {@code posts}, since 2026-12-01).
+	 */
+	GetJobPostings{
+		/**
+		 * Lists the job postings of the week of the resume.
+		 * @param json the candidate
+		 * @return the year and the number of the week and its job postings
+		 */
+		public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
+			CcpJsonRepresentation response = VisBusinessJobPostingsOfTheResume.INSTANCE.execute(json);
+			return response;
+		}
+
+		/**
+		 * Validates the input with the fields of the business.
+		 * @return the validation class
+		 */
+		public Class<?> getJsonValidationClass() {
+			return VisBusinessJobPostingsOfTheResume.Fields.class;
 		}
 	},
 	RegisterInterestInThePosition{
