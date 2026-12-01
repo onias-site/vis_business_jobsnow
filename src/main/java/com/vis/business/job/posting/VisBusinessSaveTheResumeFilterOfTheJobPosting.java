@@ -24,8 +24,9 @@ import com.vis.services.VisServiceResumeFilter;
  * ({@code possibleSkills}), all of them required, in the area of technology, by the business of its endpoint
  * ({@code POST /resume-filter}). The record keeps the count and the averages of the search and the link of the screen
  * with the filters and the text shared under the e-mail {@code curriculos@onias.site}; it goes on whole (since
- * 2026-11-27 the last business removes what the businesses added for one another), plus the ids of the resumes found ({@link Fields#resumeIds}, the hashes of their e-mails), for the e-mail
- * to the recruiters of the text ({@code VisBusinessSendTheResumesOfTheJobPosting}), and the id of the filters
+ * 2026-11-27 the last business removes what the businesses added for one another), plus the ids of the resumes found ({@code resumeIds} of {@code vis_job_posting}, the hashes of their e-mails), for the e-mail
+ * to the recruiters of the text ({@code VisBusinessSendTheResumesOfTheJobPosting}) and, since 2026-12-01, stored in the
+ * record, whose groups of the week of each resume they give, and the id of the filters
  * ({@link Fields#filterId}), under which {@link VisBusinessSaveTheDescriptionOfTheJobPosting} shares the text (here until
  * 2026-11-27). No possible skill (no resume has any skill of the text), no search: the count is zero, there is no link
  * and no id.
@@ -34,8 +35,6 @@ public class VisBusinessSaveTheResumeFilterOfTheJobPosting implements CcpBusines
 
 	/** The output of this business besides the fields of the entity. */
 	public static enum Fields implements CcpJsonFieldName {
-		/** The ids of the resumes found by the search (the hashes of their e-mails). */
-		resumeIds,
 		/** The id of the filters of the search, under which the next business shares the text of the job posting. */
 		filterId,
 	}
@@ -84,7 +83,7 @@ public class VisBusinessSaveTheResumeFilterOfTheJobPosting implements CcpBusines
 		CcpJsonRepresentation recordWithTheCount = record
 				.put(VisEntityJobPosting.Fields.linkToShowResumes, link)
 				.put(VisEntityJobPosting.Fields.resumesCount, resumesCount)
-				.put(Fields.resumeIds, resumeIds)
+				.put(VisEntityJobPosting.Fields.resumeIds, resumeIds)
 				.put(Fields.filterId, filterId);
 		CcpJsonRepresentation recordWithClt = putAverage(recordWithTheCount, count, VisBusinessResumesOfTheFilters.Fields.cltAverage, VisEntityJobPosting.Fields.avgClt);
 		CcpJsonRepresentation recordWithPj = putAverage(recordWithClt, count, VisBusinessResumesOfTheFilters.Fields.pjAverage, VisEntityJobPosting.Fields.avgPj);

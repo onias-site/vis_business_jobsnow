@@ -45,13 +45,14 @@ public class VisBusinessSendTheResumesOfTheJobPosting implements CcpBusiness {
 	/**
 	 * Sends the e-mails.
 	 * @param json the record, with {@code resumeIds} and {@code recruiterEmails}
-	 * @return the record without the fields the businesses before the save added for one another
+	 * @return the record without the fields the businesses before the save added for one another; the ids of the
+	 * resumes stay (since 2026-12-01): {@code vis_job_posting} stores them
 	 */
 	public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
 		CcpJsonRepresentation record = json.removeFields(VisBusinessRegisterTheRecruitersOfTheJobPosting.Fields.recruiterEmails,
 				VisBusinessFindTheSkillsOfTheJobPosting.Fields.requestedSkills, VisBusinessFindTheMostCoveredSkills.Fields.possibleSkills,
-				VisBusinessSaveTheResumeFilterOfTheJobPosting.Fields.resumeIds, VisBusinessSaveTheResumeFilterOfTheJobPosting.Fields.filterId);
-		List<String> resumeIds = json.getOrDefault(VisBusinessSaveTheResumeFilterOfTheJobPosting.Fields.resumeIds, () -> List.of());
+				VisBusinessSaveTheResumeFilterOfTheJobPosting.Fields.filterId);
+		List<String> resumeIds = json.getOrDefault(VisEntityJobPosting.Fields.resumeIds, () -> List.of());
 		List<String> recruiterEmails = json.getOrDefault(VisBusinessRegisterTheRecruitersOfTheJobPosting.Fields.recruiterEmails, () -> List.of());
 		boolean nothingToSend = resumeIds.isEmpty() || recruiterEmails.isEmpty();
 

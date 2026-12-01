@@ -20,6 +20,7 @@ import com.ccp.especifications.db.utils.entity.decorators.enums.CcpEntityExpurga
 import com.ccp.especifications.db.utils.entity.decorators.interfaces.CcpEntityConfigurator;
 import com.ccp.especifications.db.utils.entity.fields.annotations.CcpEntityFieldPrimaryKey;
 import com.ccp.especifications.db.utils.entity.fields.annotations.CcpEntityFieldTransformer;
+import com.ccp.json.validations.fields.annotations.CcpJsonFieldValidatorArray;
 import com.ccp.json.validations.fields.annotations.CcpJsonFieldValidatorRequired;
 import com.ccp.json.validations.fields.annotations.type.CcpJsonFieldTypeNumber;
 import com.ccp.json.validations.fields.annotations.type.CcpJsonFieldTypeNumberUnsigned;
@@ -41,6 +42,7 @@ import com.vis.business.job.posting.VisErrorJobPostingDescriptionNotSaved;
 import com.vis.business.job.posting.VisErrorJobPostingWithoutSkills;
 import com.vis.business.job.posting.VisJobPostingPublishingTexts;
 import com.vis.json.transformers.VisJobPostingHourCombinations;
+import com.vis.json.transformers.VisJobPostingResumeWeekCombinations;
 import com.vis.json.transformers.VisJsonTransformerJobPostingId;
 
 /**
@@ -68,6 +70,11 @@ import com.vis.json.transformers.VisJsonTransformerJobPostingId;
  * job posting is not written, not grouped by hour and not published. The records are discarded day by day. Each one is also the child (its text and its id) of one group of
  * {@link VisEntityVirtualJobPostingHour}: the day of the saving and one of the hours still to come in it, from the next
  * hour to 23, chosen by the millisecond of the saving (23 when saved at 23h).
+ * <p>
+ * Since 2026-12-01 the record keeps the ids of the resumes its search found ({@link Fields#resumeIds}) and is also the
+ * child (its text, the millisecond of its saving and its id) of the group of {@link VisEntityVirtualResumeJobPostingWeek}
+ * of each of those resumes in the week of the saving: the job postings that found a resume, week by week, outlive the
+ * job postings themselves, discarded day by day.
  */
 @CcpEntityCache(3600)
 @CcpEntityAsyncWriter(JnAsyncWriterEntity.class)
@@ -87,6 +94,11 @@ import com.vis.json.transformers.VisJsonTransformerJobPostingId;
 @CcpEntityGrouperChild(value = {VisEntityVirtualJobPostingHour.class}, beforeDecoratorClass = JnGrouperChildEntityBeforeWrite.class, afterDecoratorClass = JnGrouperChildEntityAfterWrite.class,
 		childFields = {"description"})
 @CcpEntityGrouperParentCombinations(parent = VisEntityVirtualJobPostingHour.class, value = VisJobPostingHourCombinations.class)
+// one group per resume found by the search and week of the saving: the child is a JSON text with the text of the job
+// posting, the millisecond of its saving and its id
+@CcpEntityGrouperChild(value = {VisEntityVirtualResumeJobPostingWeek.class}, beforeDecoratorClass = JnGrouperChildEntityBeforeWrite.class, afterDecoratorClass = JnGrouperChildEntityAfterWrite.class,
+		childFields = {"description", "timestamp"})
+@CcpEntityGrouperParentCombinations(parent = VisEntityVirtualResumeJobPostingWeek.class, value = VisJobPostingResumeWeekCombinations.class)
 public class VisEntityJobPosting implements CcpEntityConfigurator {
 	/** The single instance: the class keeps no state. */
 	public final static VisEntityJobPosting INSTANCE = new VisEntityJobPosting();
@@ -154,6 +166,15 @@ public class VisEntityJobPosting implements CcpEntityConfigurator {
 		 */
 		@CcpJsonFieldTypeNumber
 		timestamp,
+
+		/**
+		 * The {@code resumeIds} field (since 2026-12-01): the ids of the resumes the search of the filters found (the
+		 * SHA-1 of their e-mails), written by {@code VisBusinessSaveTheResumeFilterOfTheJobPosting}; they give the groups
+		 * of the week of the record ({@code VisJobPostingResumeWeekCombinations}). Absent when no resume was found.
+		 */
+		@CcpJsonFieldValidatorArray
+		@CcpJsonFieldTypeString(minLength = 1, maxLength = 41, regexValidation = "^-?[0-9a-fA-F]+$")
+		resumeIds,
 		;
 	}
 }
