@@ -13,6 +13,9 @@ import com.vis.entities.VisEntityJobPosting;
  * the saving. The entity is asynchronous: the save only publishes the text to its queue, whose consumer finds the skills
  * of the text and the resumes that best answer it before writing the record; the step ends with the reply {@code saved}
  * at once. A text of another size is asked again ({@code invalidText}).
+ * <p>
+ * A text that is only an e-mail is not a job posting (since 2026-12-02): it runs the flow of {@code /salvarRh}
+ * ({@link VisSupportSaveJobPostingSaveTheRecruiter}), and the command goes back to the job postings after its reply.
  */
 public class VisSupportSaveJobPostingSaveTheText implements CcpBusiness {
 	/** The single instance: the class keeps no state. */
@@ -35,6 +38,12 @@ public class VisSupportSaveJobPostingSaveTheText implements CcpBusiness {
 	public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
 		String typedValue = json.getAsString(JnJsonCommonsFields.typedValue);
 		String description = typedValue.trim();
+		boolean onlyAnEmail = VisSupportSaveJobPostingSaveTheRecruiter.isOnlyAnEmail(description);
+
+		if(onlyAnEmail) {
+			return VisSupportSaveJobPostingSaveTheRecruiter.INSTANCE.execute(json);
+		}
+
 		int length = description.length();
 		boolean invalidLength = length < MIN_LENGTH || length > MAX_LENGTH;
 

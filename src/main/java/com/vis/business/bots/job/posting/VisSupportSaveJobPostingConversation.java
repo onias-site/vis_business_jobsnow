@@ -16,6 +16,12 @@ final class VisSupportSaveJobPostingConversation {
 	enum Fields implements CcpJsonFieldName {
 		/** How many characters the text typed has. */
 		length,
+		/**
+		 * The question of the next job posting ({@link VisSupportSaveJobPostingMessages#askTheNextText}), kept in the session
+		 * while the command borrows the steps of {@code /salvarRh} (since 2026-12-02): the messages of those steps add it
+		 * to their reply when the conversation about the recruiter ends.
+		 */
+		nextJobPostingQuestion,
 	}
 
 	/**
@@ -27,11 +33,23 @@ final class VisSupportSaveJobPostingConversation {
 	 * @return the session with the reply
 	 */
 	static CcpJsonRepresentation reply(CcpJsonRepresentation session, VisSupportSaveJobPostingMessages message, CcpJsonRepresentation parameters) {
+		String text = getText(session, message, parameters);
+		CcpJsonRepresentation sessionWithReply = session.put(JnJsonInstantMessengerFields.botReply, text);
+		return sessionWithReply;
+	}
+
+	/**
+	 * The text of the item, in the language of the session (Portuguese by default), filled with the parameters.
+	 * @param session the session
+	 * @param message the text
+	 * @param parameters the values of the text
+	 * @return the text
+	 */
+	static String getText(CcpJsonRepresentation session, VisSupportSaveJobPostingMessages message, CcpJsonRepresentation parameters) {
 		String languageName = session.getAsString(JnJsonCommonsFields.language);
 		boolean noLanguage = languageName.isEmpty();
 		JnLanguage language = noLanguage ? JnLanguage.portuguese : JnLanguage.valueOf(languageName);
 		String text = message.getMessage(language, parameters);
-		CcpJsonRepresentation sessionWithReply = session.put(JnJsonInstantMessengerFields.botReply, text);
-		return sessionWithReply;
+		return text;
 	}
 }

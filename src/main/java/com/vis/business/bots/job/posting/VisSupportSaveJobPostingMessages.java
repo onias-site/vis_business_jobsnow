@@ -13,5 +13,10 @@ public enum VisSupportSaveJobPostingMessages implements JnSystemMessage {
 	invalidText,
 	/** The text was received and goes to be saved, with the search of its resumes; asks for the next one or {@code /sair}. */
 	saved,
+	/**
+	 * Asks for the next job posting or {@code /sair}, after the reply of {@code /salvarRh} to a text that is only an e-mail
+	 * (since 2026-12-02); starts with the line breaks that separate it from that reply.
+	 */
+	askTheNextText,
 	;
 }
