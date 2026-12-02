@@ -6,7 +6,11 @@ import com.ccp.especifications.db.utils.entity.CcpEntity;
 import com.ccp.especifications.db.utils.entity.decorators.engine.CcpEntityDecoratorTypes;
 import com.ccp.especifications.db.utils.entity.decorators.engine.CcpEntityFactory;
 import com.ccp.constants.CcpOtherConstants;
+import com.ccp.decorators.CcpEmailDecorator;
+import com.ccp.decorators.CcpHashDecorator;
 import com.ccp.decorators.CcpJsonRepresentation;
+import com.ccp.decorators.CcpStringDecorator;
+import com.ccp.hash.CcpHashAlgorithm;
 import com.vis.business.compatibility.VisResumeRecruiterCompatibility;
 import com.ccp.dependency.injection.CcpDependencyInjection;
 import com.ccp.especifications.db.crud.CcpCrud;
@@ -53,7 +57,8 @@ public enum VisServiceRecruiterResumes implements JnService {
 	 * the twin ({@code vis_inactive_viewed_resume}, where the report of the LinkedIn puts it) is not saved again: the
 	 * resume opens with the alias kept there, and the page does not let the view be saved (since 2026-11-13). Since
 	 * 2026-11-15 it also answers, in {@code preview}, the fields of the preview of the resume (the same of the details of
-	 * the views of the month), shown by the front end in a modal before the form that saves the view.
+	 * the views of the month), shown by the front end in a modal before the form that saves the view. Since 2026-12-02 a
+	 * recruiter who opens their own resume (the e-mail of the recruiter is the e-mail of the resume) saves no view.
 	 */
 	ViewResumeFromEmail{
 		public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
@@ -77,10 +82,15 @@ public enum VisServiceRecruiterResumes implements JnService {
 				return response.put(VisEntityViewedResume.Fields.alias, inactiveAlias);
 			}
 			String alias = getAlias(storedViews, resume);
+			CcpJsonRepresentation responseWithAlias = response.put(VisEntityViewedResume.Fields.alias, alias);
+			// the recruiter opening their own resume is not a view (since 2026-12-02)
+			boolean ownResume = isTheResumeOfTheRecruiter(email, resume);
+			if(ownResume) {
+				return responseWithAlias;
+			}
 			CcpJsonRepresentation viewWithAlias = view.put(VisEntityViewedResume.Fields.alias, alias);
 			CcpJsonRepresentation viewWithTheResume = putTheViewedResume(viewWithAlias, resume);
 			VisEntityViewedResume.ENTITY.save(viewWithTheResume);
-			CcpJsonRepresentation responseWithAlias = response.put(VisEntityViewedResume.Fields.alias, alias);
 			return responseWithAlias;
 		}
 
@@ -135,6 +145,12 @@ public enum VisServiceRecruiterResumes implements JnService {
 			CcpJsonRepresentation resume = getResumeOfTheLink(json);
 			String email = json.getAsString(JnJsonCommonsFields.email);
 			String alias = json.getAsString(VisEntityViewedResume.Fields.alias);
+			CcpJsonRepresentation response = CcpOtherConstants.EMPTY_JSON.put(VisEntityViewedResume.Fields.alias, alias);
+			// the recruiter giving an alias to their own resume saves no view (since 2026-12-02)
+			boolean ownResume = isTheResumeOfTheRecruiter(email, resume);
+			if(ownResume) {
+				return response;
+			}
 			String linkedinAddress = resume.getAsString(VisEntityResume.Fields.linkedinAddress);
 			CcpJsonRepresentation view = CcpOtherConstants.EMPTY_JSON
 					.put(VisEntityViewedResume.Fields.linkedin, linkedinAddress)
@@ -147,7 +163,6 @@ public enum VisServiceRecruiterResumes implements JnService {
 			CcpJsonRepresentation viewWithAlias = view.put(VisEntityViewedResume.Fields.alias, alias);
 			CcpJsonRepresentation viewWithTheResume = putTheViewedResume(viewWithAlias, resume);
 			VisEntityViewedResume.ENTITY.save(viewWithTheResume);
-			CcpJsonRepresentation response = CcpOtherConstants.EMPTY_JSON.put(VisEntityViewedResume.Fields.alias, alias);
 			return response;
 		}
 	},
@@ -293,6 +308,23 @@ public enum VisServiceRecruiterResumes implements JnService {
 		}
 	},
 	;
+
+	/**
+	 * Tells whether the recruiter is the candidate of the resume: the resume keeps the e-mail of the candidate as its
+	 * SHA-1 (LGPD), so the e-mail of the recruiter is compared by the same hash.
+	 * @param recruiterEmail the e-mail of the recruiter, as typed
+	 * @param resume the resume, as stored
+	 * @return {@code true} when both are the same person
+	 */
+	private static boolean isTheResumeOfTheRecruiter(String recruiterEmail, CcpJsonRepresentation resume) {
+		String resumeEmailHash = resume.getAsString(VisEntityResume.Fields.email);
+		CcpStringDecorator recruiterEmailDecorator = new CcpStringDecorator(recruiterEmail);
+		CcpEmailDecorator recruiterEmailAsEmail = recruiterEmailDecorator.email();
+		CcpHashDecorator recruiterEmailHashDecorator = recruiterEmailAsEmail.hash();
+		String recruiterEmailHash = recruiterEmailHashDecorator.asString(CcpHashAlgorithm.SHA1);
+		boolean sameEmail = recruiterEmailHash.equals(resumeEmailHash);
+		return sameEmail;
+	}
 
 	/**
 	 * The view with the values of the viewed resume that the save keeps in the groups of its ddds.
