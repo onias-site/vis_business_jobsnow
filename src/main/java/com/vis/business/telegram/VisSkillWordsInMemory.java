@@ -2,6 +2,7 @@ package com.vis.business.telegram;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -74,6 +75,16 @@ public class VisSkillWordsInMemory implements Function<Collection<String>, List<
 		String upperCaseSkill = skill.toUpperCase();
 		boolean known = this.skills.contains(upperCaseSkill);
 		return known;
+	}
+
+	/**
+	 * Every skill the dictionary has as a skill of its own, in alphabetical order: the options of a search by skill.
+	 * @return the skills, in upper case
+	 */
+	public List<String> getSkills() {
+		List<String> sortedSkills = new ArrayList<>(this.skills);
+		Collections.sort(sortedSkills);
+		return sortedSkills;
 	}
 
 	/**

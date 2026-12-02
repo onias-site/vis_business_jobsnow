@@ -25,13 +25,15 @@ import com.vis.entities.VisEntityTelegramPosition;
  * Calculates again, from the index of the positions of Telegram, everything the screen of statistics reads by id: the
  * points of {@link VisEntityStatisSkillLineChart} and their group of positions, the pie charts of
  * {@link VisEntityStatisSkillPieChart} (each position counted once, whatever its skills) and the groups of JSON texts of
- * {@link VisEntityStatisSkill} (the months of a skill) and of the pie chart (the skills of a month). The writes go by bulk,
+ * {@link VisEntityStatisSkill} (the months of a skill), of {@link VisStatisSkillAllRegionsGroups} (the months of a skill in
+ * every region and seniority) and of the pie chart (the skills of a month). The writes go by bulk,
  * which the decorators of the groups do not see, so the groups are written here, each one replaced as a whole; a bulk
  * keeps a single item per document, so each group goes with all its children.
  *
  * <p>It is a batch process run by hand after the load, not an online request.
  *
- * <p>Output: {@code positionsRead}, {@code lineCharts}, {@code statisSkills} and {@code pieCharts}.
+ * <p>Output: {@code positionsRead}, {@code lineCharts}, {@code statisSkills}, {@code pieCharts} and
+ * {@code skillsOfAllRegions}.
  */
 public class VisBusinessRecalculateSkillStatistics implements CcpBusiness {
 
@@ -78,12 +80,14 @@ public class VisBusinessRecalculateSkillStatistics implements CcpBusiness {
 		Map<String, List<String>> monthsByStatisSkill = new LinkedHashMap<>();
 		Map<String, List<String>> skillsByPieChart = new LinkedHashMap<>();
 		List<CcpBulkItem> items = new ArrayList<>();
+		List<CcpJsonRepresentation> lineChartsWithTheirTotals = new ArrayList<>();
 		Set<String> lineChartIds = lineCharts.keySet();
 		for (String lineChartId : lineChartIds) {
 			List<String> positionsOfTheLineChart = positionsByLineChart.get(lineChartId);
 			int total = positionsOfTheLineChart.size();
 			CcpJsonRepresentation combination = lineCharts.get(lineChartId);
 			CcpJsonRepresentation lineChart = combination.put(VisEntityStatisSkillLineChart.Fields.total, total);
+			lineChartsWithTheirTotals.add(lineChart);
 			List<CcpBulkItem> itemsOfTheLineChart = VisEntityStatisSkillLineChart.ENTITY.toBulkItems(lineChart, CcpBulkEntityOperationType.create);
 			items.addAll(itemsOfTheLineChart);
 
@@ -114,6 +118,9 @@ public class VisBusinessRecalculateSkillStatistics implements CcpBusiness {
 		items.addAll(JnGroupers.getItemsToCreateGroups(lineChartGroup, positionDetails.entityName, lineCharts, positionsByLineChart));
 		items.addAll(JnGroupers.getItemsToCreateGroups(statisSkillGroup, lineChartDetails.entityName, statisSkills, monthsByStatisSkill));
 		items.addAll(JnGroupers.getItemsToCreateGroups(pieChartGroup, lineChartDetails.entityName, pieCharts, skillsByPieChart));
+		VisStatisSkillAllRegionsGroups allRegionsGroups = new VisStatisSkillAllRegionsGroups(lineChartsWithTheirTotals);
+		List<CcpBulkItem> itemsOfAllRegions = allRegionsGroups.getItems();
+		items.addAll(itemsOfAllRegions);
 
 		writeInBatches(items);
 
@@ -121,11 +128,13 @@ public class VisBusinessRecalculateSkillStatistics implements CcpBusiness {
 		int lineChartsCount = lineCharts.size();
 		int statisSkillsCount = statisSkills.size();
 		int pieChartsCount = pieCharts.size();
+		int skillsOfAllRegionsCount = allRegionsGroups.getSkillsCount();
 		CcpJsonRepresentation jsonWithPositions = json.put(VisTelegramLoadFields.positionsRead, positionsCount);
 		CcpJsonRepresentation jsonWithLineCharts = jsonWithPositions.put(VisTelegramLoadFields.lineCharts, lineChartsCount);
 		CcpJsonRepresentation jsonWithStatisSkills = jsonWithLineCharts.put(VisTelegramLoadFields.statisSkills, statisSkillsCount);
 		CcpJsonRepresentation jsonWithPieCharts = jsonWithStatisSkills.put(VisTelegramLoadFields.pieCharts, pieChartsCount);
-		return jsonWithPieCharts;
+		CcpJsonRepresentation jsonWithSkillsOfAllRegions = jsonWithPieCharts.put(VisTelegramLoadFields.skillsOfAllRegions, skillsOfAllRegionsCount);
+		return jsonWithSkillsOfAllRegions;
 	}
 
 	/**
