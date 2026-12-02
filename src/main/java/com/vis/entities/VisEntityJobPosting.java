@@ -43,6 +43,7 @@ import com.vis.business.job.posting.VisErrorJobPostingWithoutSkills;
 import com.vis.business.job.posting.VisJobPostingPublishingTexts;
 import com.vis.json.transformers.VisJobPostingHourCombinations;
 import com.vis.json.transformers.VisJobPostingResumeWeekCombinations;
+import com.vis.json.transformers.VisJobPostingSkillWeekCombinations;
 import com.vis.json.transformers.VisJsonTransformerJobPostingId;
 
 /**
@@ -75,6 +76,10 @@ import com.vis.json.transformers.VisJsonTransformerJobPostingId;
  * child (its text, the millisecond of its saving and its id) of the group of {@link VisEntityVirtualResumeJobPostingWeek}
  * of each of those resumes in the week of the saving: the job postings that found a resume, week by week, outlive the
  * job postings themselves, discarded day by day.
+ * <p>
+ * Since 2026-12-02 the record also keeps the skills of its text, each one found and its parents ({@link Fields#skills}),
+ * and is the child (the millisecond of its saving and its id) of the group of {@link VisEntityVirtualSkillJobPostingWeek}
+ * of each of those skills in the week of the saving.
  */
 @CcpEntityCache(3600)
 @CcpEntityAsyncWriter(JnAsyncWriterEntity.class)
@@ -99,6 +104,11 @@ import com.vis.json.transformers.VisJsonTransformerJobPostingId;
 @CcpEntityGrouperChild(value = {VisEntityVirtualResumeJobPostingWeek.class}, beforeDecoratorClass = JnGrouperChildEntityBeforeWrite.class, afterDecoratorClass = JnGrouperChildEntityAfterWrite.class,
 		childFields = {"description", "timestamp"})
 @CcpEntityGrouperParentCombinations(parent = VisEntityVirtualResumeJobPostingWeek.class, value = VisJobPostingResumeWeekCombinations.class)
+// one group per skill of the text (each one found and its parents) and week of the saving: the child is a JSON text with the
+// millisecond of the saving of the job posting and its id
+@CcpEntityGrouperChild(value = {VisEntityVirtualSkillJobPostingWeek.class}, beforeDecoratorClass = JnGrouperChildEntityBeforeWrite.class, afterDecoratorClass = JnGrouperChildEntityAfterWrite.class,
+		childFields = {"timestamp"})
+@CcpEntityGrouperParentCombinations(parent = VisEntityVirtualSkillJobPostingWeek.class, value = VisJobPostingSkillWeekCombinations.class)
 public class VisEntityJobPosting implements CcpEntityConfigurator {
 	/** The single instance: the class keeps no state. */
 	public final static VisEntityJobPosting INSTANCE = new VisEntityJobPosting();
@@ -175,6 +185,15 @@ public class VisEntityJobPosting implements CcpEntityConfigurator {
 		@CcpJsonFieldValidatorArray
 		@CcpJsonFieldTypeString(minLength = 1, maxLength = 41, regexValidation = "^-?[0-9a-fA-F]+$")
 		resumeIds,
+
+		/**
+		 * The {@code skills} field (since 2026-12-02): the skills of the text, each one found and its parents, written by
+		 * {@code VisBusinessFindTheSkillsOfTheJobPosting}; they give the groups of the week of the record by skill
+		 * ({@code VisJobPostingSkillWeekCombinations}).
+		 */
+		@CcpJsonFieldValidatorArray
+		@CcpJsonFieldTypeString(minLength = 2, maxLength = 50)
+		skills,
 		;
 	}
 }

@@ -41,7 +41,7 @@ public class VisBusinessFindTheSkillsOfTheJobPosting implements CcpBusiness {
 	/**
 	 * Finds the skills of the text.
 	 * @param json the record, with {@code description}
-	 * @return the record with {@code requestedSkills}
+	 * @return the record with {@code requestedSkills} and {@code skills}
 	 * @throws VisErrorJobPostingWithoutSkills when the text has no skill
 	 */
 	public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
@@ -73,7 +73,10 @@ public class VisBusinessFindTheSkillsOfTheJobPosting implements CcpBusiness {
 			throw new VisErrorJobPostingWithoutSkills(json);
 		}
 
-		CcpJsonRepresentation jsonWithTheSkills = json.put(Fields.requestedSkills, requestedSkillList);
+		// the skills are also stored in the record (since 2026-12-02): they give its groups of the week by skill
+		CcpJsonRepresentation jsonWithTheSkills = json
+				.put(Fields.requestedSkills, requestedSkillList)
+				.put(VisEntityJobPosting.Fields.skills, requestedSkillList);
 		return jsonWithTheSkills;
 	}
 }
