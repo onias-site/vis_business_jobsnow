@@ -12,6 +12,7 @@ import com.ccp.constants.CcpOtherConstants;
 import com.ccp.decorators.CcpJsonFieldName;
 import com.ccp.decorators.CcpJsonRepresentation;
 import com.jn.utils.JnGroupers;
+import com.vis.entities.VisEntityJobPosting;
 import com.vis.entities.VisEntityResume;
 import com.vis.entities.VisEntityVirtualSkillGrouper;
 
@@ -62,7 +63,11 @@ public class VisBusinessFindTheMostCoveredSkills implements CcpBusiness {
 		Map<String, List<String>> resumesByParentId = JnGroupers.getChildrenOfGroups(parentName, childName, parentIds);
 		Map<String, Set<String>> skillsByResume = getSkillsByResume(skillByParentId, resumesByParentId);
 		List<String> possibleSkills = getMostCoveredSkills(skillsByResume, requestedSkills);
-		CcpJsonRepresentation jsonWithThePossibleSkills = json.put(Fields.possibleSkills, possibleSkills);
+		// the required skills are also stored in the record (since 2026-12-02): the tab of the job postings of a resume
+		// checks them against the skills of the resume
+		CcpJsonRepresentation jsonWithThePossibleSkills = json
+				.put(Fields.possibleSkills, possibleSkills)
+				.put(VisEntityJobPosting.Fields.requiredSkills, possibleSkills);
 		return jsonWithThePossibleSkills;
 	}
 

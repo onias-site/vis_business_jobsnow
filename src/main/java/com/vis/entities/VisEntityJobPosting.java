@@ -68,22 +68,26 @@ import com.vis.json.transformers.VisJsonTransformerJobPostingId;
  * a day per recruiter ({@link VisBusinessSendTheResumesOfTheJobPosting}).</li>
  * </ol>
  * A refusal is handled by {@link VisBusinessLogTheRefusedJobPosting}, which only logs it, and cancels the save: the
- * job posting is not written, not grouped by hour and not published. The records are discarded day by day. Each one is also the child (its text and its id) of one group of
+ * job posting is not written, not grouped by hour and not published. The records are discarded week by week (day by day
+ * until 2026-12-02). Each one is also the child (its text and its id) of one group of
  * {@link VisEntityVirtualJobPostingHour}: the day of the saving and one of the hours still to come in it, from the next
  * hour to 23, chosen by the millisecond of the saving (23 when saved at 23h).
  * <p>
  * Since 2026-12-01 the record keeps the ids of the resumes its search found ({@link Fields#resumeIds}) and is also the
  * child (its text, the millisecond of its saving and its id) of the group of {@link VisEntityVirtualResumeJobPostingWeek}
  * of each of those resumes in the week of the saving: the job postings that found a resume, week by week, outlive the
- * job postings themselves, discarded day by day.
+ * job postings themselves.
  * <p>
  * Since 2026-12-02 the record also keeps the skills of its text, each one found and its parents ({@link Fields#skills}),
  * and is the child (the millisecond of its saving and its id) of the group of {@link VisEntityVirtualSkillJobPostingWeek}
- * of each of those skills in the week of the saving.
+ * of each of those skills in the week of the saving. It also keeps the skills its search of resumes required
+ * ({@link Fields#requiredSkills}): the tab of the job postings of a resume reads the groups of the skills of the resume
+ * and shows the job postings of the week whose required skills the resume has, even when the resume was registered after
+ * them; for that the records last the week.
  */
 @CcpEntityCache(3600)
 @CcpEntityAsyncWriter(JnAsyncWriterEntity.class)
-@CcpEntityDisposable(value = JnDisposableEntity.class, timeOption = CcpEntityExpurgableOptions.daily)
+@CcpEntityDisposable(value = JnDisposableEntity.class, timeOption = CcpEntityExpurgableOptions.weekly)
 @CcpEntityFieldsTransformer(JnJsonTransformersFieldsEntityDefault.class)
 @CcpEntityFieldsValidator(VisEntityJobPosting.Fields.class)
 // the recruiters of the e-mails of the text (registered even when the job posting is refused), the skills of the text,
@@ -194,6 +198,15 @@ public class VisEntityJobPosting implements CcpEntityConfigurator {
 		@CcpJsonFieldValidatorArray
 		@CcpJsonFieldTypeString(minLength = 2, maxLength = 50)
 		skills,
+
+		/**
+		 * The {@code requiredSkills} field (since 2026-12-02): the skills the search of resumes of the job posting required,
+		 * the largest set of its skills that some resume has, written by {@code VisBusinessFindTheMostCoveredSkills}; a
+		 * resume has each one when it has the skill or one below it in the hierarchy.
+		 */
+		@CcpJsonFieldValidatorArray
+		@CcpJsonFieldTypeString(minLength = 2, maxLength = 50)
+		requiredSkills,
 		;
 	}
 }
