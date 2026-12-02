@@ -8,6 +8,7 @@ import com.ccp.json.validations.fields.annotations.CcpJsonFieldValidatorRequired
 import com.ccp.json.validations.fields.annotations.type.CcpJsonFieldTypeNestedJson;
 import com.ccp.json.validations.fields.annotations.type.CcpJsonFieldTypeString;
 import com.jn.services.JnService;
+import com.vis.business.job.posting.VisBusinessCompareTheJobPostingWithTheResume;
 import com.vis.business.skill.VisBusinessPutTheBroadSkills;
 import com.vis.business.skill.VisSkillDictionary;
 import com.vis.business.telegram.VisSkillWordsInMemory;
@@ -61,6 +62,30 @@ public enum VisServiceSkills implements JnService {
 			VisBusinessPutTheBroadSkills putTheBroadSkills = new VisBusinessPutTheBroadSkills(words);
 			CcpJsonRepresentation withTheBroadSkills = putTheBroadSkills.execute(skillsOfTheText);
 			return withTheBroadSkills;
+		}
+	},
+	/**
+	 * Why the candidate sees a job posting of the tab "Vagas do linkedin" (since 2026-12-02): the skills of the text of the
+	 * job posting the resume has and the ones it lacks ({@link VisBusinessCompareTheJobPostingWithTheResume}).
+	 */
+	CompareTheJobPostingWithTheResume{
+
+		/**
+		 * Crosses the skills of the text with the skills of the resume.
+		 * @param json {@code text} and {@code resumeSkills}
+		 * @return {@code commonSkills} and {@code missingSkills}
+		 */
+		public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
+			CcpJsonRepresentation response = VisBusinessCompareTheJobPostingWithTheResume.INSTANCE.execute(json);
+			return response;
+		}
+
+		/**
+		 * Validates the input with the fields of the business.
+		 * @return the validation class
+		 */
+		public Class<?> getJsonValidationClass() {
+			return VisBusinessCompareTheJobPostingWithTheResume.Fields.class;
 		}
 	}
 	;
