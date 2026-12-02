@@ -1,7 +1,9 @@
 package com.vis.json.transformers;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Function;
 
 import com.ccp.constants.CcpOtherConstants;
@@ -13,7 +15,8 @@ import com.vis.entities.VisEntityVirtualSkillJobPostingWeek;
 
 /**
  * Produces the groups of {@code VisEntityVirtualSkillJobPostingWeek} a job posting is a child of (since 2026-12-02): one
- * per skill of its text ({@code skills}: each one found and its parents), all of them in the week of the saving, which is
+ * per skill of its text ({@code skills}: each one found and its parents; in upper case and once each, as the parents of
+ * the dictionary come in either case), all of them in the week of the saving, which is
  * the period of {@code CcpEntityExpurgableOptions.weekly} ({@code YYYYww}, the Brazilian rule of the weeks) split into
  * its year and its number. Both fields are stored, so the stored record gives the same groups again; none when the
  * record has no {@code timestamp} or no skill.
@@ -46,8 +49,13 @@ public class VisJobPostingSkillWeekCombinations implements Function<CcpJsonRepre
 		String weekText = period.substring(YEAR_LENGTH);
 		int year = Integer.parseInt(yearText);
 		int week = Integer.parseInt(weekText);
-		List<CcpJsonRepresentation> combinations = new ArrayList<>();
+		Set<String> upperCaseSkills = new LinkedHashSet<>();
 		for (String skill : skills) {
+			String upperCaseSkill = skill.toUpperCase();
+			upperCaseSkills.add(upperCaseSkill);
+		}
+		List<CcpJsonRepresentation> combinations = new ArrayList<>();
+		for (String skill : upperCaseSkills) {
 			CcpJsonRepresentation combination = CcpOtherConstants.EMPTY_JSON
 					.put(VisEntityVirtualSkillJobPostingWeek.Fields.year, year)
 					.put(VisEntityVirtualSkillJobPostingWeek.Fields.week, week)
