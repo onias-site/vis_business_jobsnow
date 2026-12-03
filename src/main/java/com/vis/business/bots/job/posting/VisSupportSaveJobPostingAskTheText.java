@@ -6,7 +6,8 @@ import com.ccp.decorators.CcpJsonRepresentation;
 
 /**
  * First step of {@code /saveJobPosting} of the support bot (since 2026-11-26): asks the operator for the text of the
- * job posting, from 100 to 5,000 characters; the answer goes to {@link VisSupportSaveJobPostingSaveTheText}.
+ * job posting, from 100 to 3,400 characters (5,000 until 2026-12-03), with a way to contact who is responsible for it;
+ * the answer goes to {@link VisSupportSaveJobPostingSaveTheText}.
  */
 public class VisSupportSaveJobPostingAskTheText implements CcpBusiness {
 	/** The single instance: the class keeps no state. */

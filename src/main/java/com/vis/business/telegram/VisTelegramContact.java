@@ -63,6 +63,25 @@ public final class VisTelegramContact {
 	 * @return the contact, empty when the text has none
 	 */
 	public static String find(String text) {
+		String emailLinkOrWhatsApp = findEmailLinkOrWhatsApp(text);
+		boolean found = false == emailLinkOrWhatsApp.isEmpty();
+
+		if(found) {
+			return emailLinkOrWhatsApp;
+		}
+
+		String phone = findPhone(text);
+		return phone;
+	}
+
+	/**
+	 * The contact of the position that is not a bare phone number (since 2026-12-03, the contact that {@code /salvarVaga}
+	 * requires): an e-mail; or a link out of Telegram, the channels of the JobsNow and the social networks (the site where
+	 * one applies); or a link of WhatsApp; or a number told as WhatsApp.
+	 * @param text the text of the position
+	 * @return the contact, empty when the text has none of them
+	 */
+	public static String findEmailLinkOrWhatsApp(String text) {
 		CcpStringDecorator textDecorator = new CcpStringDecorator(text);
 		CcpEmailDecorator emailsOfTheText = textDecorator.email();
 		Set<String> emails = emailsOfTheText.findAllInText();
@@ -100,7 +119,7 @@ public final class VisTelegramContact {
 			return whatsAppLink;
 		}
 
-		String number = findNumber(text);
+		String number = findWhatsAppNumber(text);
 		return number;
 	}
 
@@ -116,11 +135,11 @@ public final class VisTelegramContact {
 	}
 
 	/**
-	 * The number told as WhatsApp, or else a phone number, only its digits so that its formats are the same contact.
+	 * The number told as WhatsApp, only its digits so that its formats are the same contact.
 	 * @param text the text of the position
-	 * @return the digits, empty when the text has no number
+	 * @return the digits, empty when the text has no number told as WhatsApp
 	 */
-	private static String findNumber(String text) {
+	private static String findWhatsAppNumber(String text) {
 		Matcher numberAfter = NUMBER_AFTER_WHATSAPP.matcher(text);
 
 		if(numberAfter.find()) {
@@ -133,6 +152,15 @@ public final class VisTelegramContact {
 			return numberBefore.group(1).replaceAll(Constants.NOT_A_DIGIT.getValue(), "");
 		}
 
+		return "";
+	}
+
+	/**
+	 * A phone number, only its digits.
+	 * @param text the text of the position
+	 * @return the digits, empty when the text has no phone number
+	 */
+	private static String findPhone(String text) {
 		Matcher phone = PHONE.matcher(text);
 
 		if(phone.find()) {

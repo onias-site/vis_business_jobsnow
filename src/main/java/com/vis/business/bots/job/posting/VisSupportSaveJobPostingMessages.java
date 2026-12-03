@@ -9,8 +9,13 @@ import com.jn.messages.JnSystemMessage;
 public enum VisSupportSaveJobPostingMessages implements JnSystemMessage {
 	/** Asks the operator for the text of the job posting. */
 	askTheText,
-	/** The text does not have from 100 to 5,000 characters: takes {@code {length}}. */
+	/** The text does not have from 100 to 3,400 characters: takes {@code {length}}. */
 	invalidText,
+	/**
+	 * The text has no way to contact who is responsible for the job posting: a WhatsApp, a link of the site where one
+	 * applies or an e-mail (since 2026-12-03).
+	 */
+	withoutContact,
 	/** The text was received and goes to be saved, with the search of its resumes; asks for the next one or {@code /sair}. */
 	saved,
 	/**

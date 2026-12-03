@@ -4,15 +4,18 @@ import com.ccp.business.CcpBusiness;
 import com.ccp.constants.CcpOtherConstants;
 import com.ccp.decorators.CcpJsonRepresentation;
 import com.jn.json.fields.validation.JnJsonCommonsFields;
+import com.vis.business.telegram.VisTelegramContact;
 import com.vis.entities.VisEntityJobPosting;
 
 /**
  * Second step of {@code /saveJobPosting} of the support bot (since 2026-11-26), repeated for each job posting (since
  * 2026-11-27 it is its own next step, until the operator types {@code /sair}): the text typed by the operator,
- * without the spaces around it, from 100 to 5,000 characters, is saved in {@code vis_job_posting} with the millisecond of
- * the saving. The entity is asynchronous: the save only publishes the text to its queue, whose consumer finds the skills
+ * without the spaces around it, from 100 to 3,400 characters (5,000 until 2026-12-03), is saved in
+ * {@code vis_job_posting} with the millisecond of the saving. The entity is asynchronous: the save only publishes the text to its queue, whose consumer finds the skills
  * of the text and the resumes that best answer it before writing the record; the step ends with the reply {@code saved}
- * at once. A text of another size is asked again ({@code invalidText}).
+ * at once. A text of another size is asked again ({@code invalidText}); so is, since 2026-12-03, a text with no way to
+ * contact who is responsible for the job posting ({@code withoutContact}): a WhatsApp (a link of it or a number told as
+ * WhatsApp), a link of the site where one applies or an e-mail ({@link VisTelegramContact#findEmailLinkOrWhatsApp}).
  * <p>
  * A text that is only an e-mail is not a job posting (since 2026-12-02): it runs the flow of {@code /salvarRh}
  * ({@link VisSupportSaveJobPostingSaveTheRecruiter}), and the command goes back to the job postings after its reply.
@@ -26,14 +29,14 @@ public class VisSupportSaveJobPostingSaveTheText implements CcpBusiness {
 	/** The fewest characters of the text, as the entity. */
 	private static final int MIN_LENGTH = 100;
 
-	/** The most characters of the text, as the entity. */
-	private static final int MAX_LENGTH = 5000;
+	/** The most characters of the text (since 2026-12-03; 5,000 until then, the most the entity takes). */
+	private static final int MAX_LENGTH = 3400;
 
 	/**
 	 * Saves the text.
 	 * @param json the session, with {@code typedValue}
 	 * @return the session with the reply {@code saved}
-	 * @throws com.ccp.flow.CcpErrorFlowDisturb with {@code invalidText}
+	 * @throws com.ccp.flow.CcpErrorFlowDisturb with {@code invalidText} or {@code withoutContact}
 	 */
 	public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
 		String typedValue = json.getAsString(JnJsonCommonsFields.typedValue);
@@ -51,6 +54,14 @@ public class VisSupportSaveJobPostingSaveTheText implements CcpBusiness {
 			CcpJsonRepresentation parameters = CcpOtherConstants.EMPTY_JSON.put(VisSupportSaveJobPostingConversation.Fields.length, length);
 			CcpJsonRepresentation sessionAskingAgain = VisSupportSaveJobPostingConversation.reply(json, VisSupportSaveJobPostingMessages.invalidText, parameters);
 			return VisSupportSaveJobPostingStatus.invalidText.throwException(sessionAskingAgain);
+		}
+
+		String contact = VisTelegramContact.findEmailLinkOrWhatsApp(description);
+		boolean withoutContact = contact.isEmpty();
+
+		if(withoutContact) {
+			CcpJsonRepresentation sessionAskingAgain = VisSupportSaveJobPostingConversation.reply(json, VisSupportSaveJobPostingMessages.withoutContact, CcpOtherConstants.EMPTY_JSON);
+			return VisSupportSaveJobPostingStatus.withoutContact.throwException(sessionAskingAgain);
 		}
 
 		long timestamp = System.currentTimeMillis();
