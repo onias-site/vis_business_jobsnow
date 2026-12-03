@@ -32,7 +32,11 @@ public class VisEntityVirtualJobPostingHour {
 		@CcpEntityFieldPrimaryKey
 		@CcpJsonFieldTypeString(minLength = 8, maxLength = 8)
 		day,
-		/** The millisecond of the saving modulo 24: from 0 to 23. */
+		/**
+		 * The hour of the group, from 0 to 23: one of the hours still to come in the day of the saving,
+		 * {@code hour of the saving + 1 + millisecond % (23 - hour of the saving)}, or 0 of the next day when saved at 23h
+		 * ({@code VisJobPostingHourCombinations}).
+		 */
 		@CcpEntityFieldPrimaryKey
 		@CcpJsonFieldTypeNumberUnsigned(maxValue = 23)
 		hour,

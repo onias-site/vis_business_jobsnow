@@ -78,7 +78,7 @@ import com.vis.json.transformers.VisJsonTransformerJobPostingId;
  * job posting is not written, not grouped by hour and not published. The records are discarded week by week (day by day
  * until 2026-12-02). Each one is also the child (its text and its id) of one group of
  * {@link VisEntityVirtualJobPostingHour}: the day of the saving and one of the hours still to come in it, from the next
- * hour to 23, chosen by the millisecond of the saving (23 when saved at 23h).
+ * hour to 23, chosen by the millisecond of the saving; saved at 23h, the hour 0 of the next day (since 2026-11-27).
  * <p>
  * Since 2026-12-01 the record keeps the ids of the resumes its search found ({@link Fields#resumeIds}) and is also the
  * child (its text, the millisecond of its saving and its id) of the group of {@link VisEntityVirtualResumeJobPostingWeek}
