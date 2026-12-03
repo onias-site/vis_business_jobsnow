@@ -34,6 +34,8 @@ import com.jn.entities.decorators.engine.JnGrouperChildEntityBeforeWrite;
 import com.jn.entities.fields.transformers.JnJsonTransformersFieldsEntityDefault;
 import com.vis.business.bots.job.posting.VisSupportSaveJobPostingBotConfiguration;
 import com.vis.business.job.posting.VisBusinessChooseThePublishingMinuteOfTheJobPosting;
+import com.vis.business.resume.VisBusinessTellTheOwnersAboutTheJobPosting;
+import com.ccp.especifications.db.utils.entity.decorators.annotations.operations.CcpAfterInsertFromMainEntity;
 import com.vis.business.job.posting.VisBusinessFindTheMostCoveredSkills;
 import com.vis.business.job.posting.VisBusinessFindTheSkillsOfTheJobPosting;
 import com.vis.business.job.posting.VisBusinessLogTheRefusedJobPosting;
@@ -97,6 +99,10 @@ import com.vis.json.transformers.VisJsonTransformerJobPostingId;
  * and shows the job postings of the week whose required skills the resume has, even when the resume was registered after
  * them; for that the records last the week.
  * <p>
+ * Since 2026-12-03 the owners of the resumes found ({@link Fields#resumeIds}) with a chat in the user bot are told about
+ * each job posting inserted, with its whole text and the moment it was posted
+ * ({@link VisBusinessTellTheOwnersAboutTheJobPosting}).
+ * <p>
  * Since 2026-12-04 the job postings saved are counted by the day ({@link VisEntityVirtualInsertionDayCounter}) and by the
  * month ({@link VisEntityVirtualInsertionMonthCounter}) of their saving, in the groups of {@code vis_job_posting} of those
  * counters: the refused ones are not counted, and the counts outlive the purge of the records.
@@ -115,6 +121,9 @@ import com.vis.json.transformers.VisJsonTransformerJobPostingId;
 		VisBusinessChooseThePublishingMinuteOfTheJobPosting.class},
 		operationHandlers = {@CcpExceptionFlow(whenThrowing = VisErrorJobPostingWithoutSkills.class, thenExecute = {VisBusinessLogTheRefusedJobPosting.class}),
 				@CcpExceptionFlow(whenThrowing = VisErrorJobPostingDescriptionNotSaved.class, thenExecute = {VisBusinessLogTheRefusedJobPosting.class})})
+// since 2026-12-03 the owners of the resumes found (resumeIds) are told, through the user bot, about the job posting
+// inserted: its whole text and the moment it was posted
+@CcpAfterInsertFromMainEntity(execute = {VisBusinessTellTheOwnersAboutTheJobPosting.class}, operationHandlers = {})
 // one group per minute of publishing (since 2026-12-03; per hour until then), chosen before the save and kept in the
 // record: the child is a JSON text with the text of the job posting and its id
 @CcpEntityGrouperChild(value = {VisEntityVirtualJobPostingMinute.class}, beforeDecoratorClass = JnGrouperChildEntityBeforeWrite.class, afterDecoratorClass = JnGrouperChildEntityAfterWrite.class,

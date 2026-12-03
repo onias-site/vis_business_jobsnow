@@ -104,6 +104,17 @@ public class VisBusinessSendTheResumesToTheRecruiterOfTheJobPosting implements C
 		String visApiUrl = linkAddresses.getAsString(VisRecruiterResumesFields.visApiUrl);
 		String description = json.getAsString(Fields.description);
 		boolean sent = sendTheEmail(email, rows, description, frontendUrl, visApiUrl);
+
+		if(false == sent) {
+			return CcpOtherConstants.EMPTY_JSON.put(Fields.sent, false);
+		}
+
+		// since 2026-12-03 the owners of the resumes the e-mail showed are told about the sending
+		int total = rows.size();
+		int shown = Math.min(VisBusinessSendResumesToRecruiters.RESUMES_IN_THE_EMAIL, total);
+		List<CcpJsonRepresentation> rowsOfTheEmail = rows.subList(0, shown);
+		Map<String, String> emailHashByResumeId = VisBusinessSendResumesToRecruiters.getEmailHashByResumeId(resumesOfTheEmail);
+		VisBusinessSendResumesToRecruiters.tellTheOwnersAboutTheSending(email, rowsOfTheEmail, emailHashByResumeId);
 		return CcpOtherConstants.EMPTY_JSON.put(Fields.sent, sent);
 	}
 

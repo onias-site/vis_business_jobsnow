@@ -40,6 +40,7 @@ import com.vis.json.fields.validation.VisJsonCommonsFields;
 import com.vis.json.fields.validation.VisResumeMessageTypes;
 import com.vis.business.resume.VisBusinessTellTheOwnerAboutTheView;
 import com.vis.business.resume.VisResumeViewMessages;
+import com.vis.business.resume.VisResumeOwnerNoticeMessages;
 import com.vis.messages.VisMessages;
 
 /**
@@ -58,7 +59,8 @@ import com.vis.messages.VisMessages;
 @CcpEntityVersionable(JnVersionableEntity.class)
 @CcpEntityVersionablePurge(JnVersionablePurgeEntity.class)
 @CcpEntityFieldsValidator(VisEntityResumeMessage.Fields.class)
-@CcpAfterSaveFromMainEntitySendAnInstantMessageAndIfFailsSaveAWarning({VisMessages.VisInvalidLinkedinAddress.class, VisMessages.VisNewViewInYourResume.class})
+@CcpAfterSaveFromMainEntitySendAnInstantMessageAndIfFailsSaveAWarning({VisMessages.VisInvalidLinkedinAddress.class, VisMessages.VisNewViewInYourResume.class,
+		VisMessages.VisNewJobPostingForYourResume.class, VisMessages.VisYourResumeWasSentToARecruiter.class})
 public class VisEntityResumeMessage implements CcpEntityConfigurator {
 	/** The single instance: the class keeps no state. */
 	public final static VisEntityResumeMessage INSTANCE = new VisEntityResumeMessage();
@@ -116,6 +118,11 @@ public class VisEntityResumeMessage implements CcpEntityConfigurator {
 		items.addAll(byFreelancerInPortuguese);
 		items.addAll(byFreelancerInEnglish);
 
+		// since 2026-12-03: the job posting that found the resume and the sending of the resume to a recruiter; the record
+		// already holds the text, which prevails over the template
+		List<CcpBulkItem> ownerNoticeItems = this.getOwnerNoticeSeeds(messagePlaceholder, datePlaceholder, domainPlaceholder);
+		items.addAll(ownerNoticeItems);
+
 		// the command is the same in every language
 		String ticketTemplateId = VisMessages.VisNotifySupportAboutInvalidLinkedinTicket.class.getName();
 		String ticketCommand = "/" + VisSupportBotCommands.verifyLinkedinAddress + " " + linkedinPlaceholder
@@ -143,6 +150,53 @@ public class VisEntityResumeMessage implements CcpEntityConfigurator {
 		List<CcpBulkItem> commandItems = VisSupportVerifyLinkedinBotConfiguration.getSeeds();
 		items.addAll(commandItems);
 		return items;
+	}
+
+	/**
+	 * The templates and the parameters of the messages of the job posting that found the resume and of the sending of the
+	 * resume to a recruiter (since 2026-12-03), and their texts in {@code jn_system_message}.
+	 * @param messagePlaceholder the placeholder of the text of the record
+	 * @param datePlaceholder the placeholder of the moment
+	 * @param domainPlaceholder the placeholder of the domain of the recruiter
+	 * @return the bulk items
+	 */
+	private List<CcpBulkItem> getOwnerNoticeSeeds(String messagePlaceholder, String datePlaceholder, String domainPlaceholder) {
+		List<CcpBulkItem> items = new ArrayList<>();
+		String jobPostingTemplateId = VisMessages.VisNewJobPostingForYourResume.class.getName();
+		List<CcpBulkItem> jobPostingItems = this.getInstantMessageTemplateAndParameters(jobPostingTemplateId, messagePlaceholder, messagePlaceholder, JnMessageType.JnBotType.user);
+		items.addAll(jobPostingItems);
+		String sentTemplateId = VisMessages.VisYourResumeWasSentToARecruiter.class.getName();
+		List<CcpBulkItem> sentItems = this.getInstantMessageTemplateAndParameters(sentTemplateId, messagePlaceholder, messagePlaceholder, JnMessageType.JnBotType.user);
+		items.addAll(sentItems);
+
+		String descriptionPlaceholder = "{" + VisEntityJobPosting.Fields.description + "}";
+		String match = Texts.MATCH_PORTUGUESE.getValue();
+		String matchInEnglish = Texts.MATCH_ENGLISH.getValue();
+		List<CcpBulkItem> jobPostingInPortuguese = VisResumeOwnerNoticeMessages.newJobPosting.toBulkItems(JnLanguage.portuguese,
+				"Às " + datePlaceholder + " foi postada uma vaga compatível com o seu currículo:\n\n" + descriptionPlaceholder);
+		List<CcpBulkItem> jobPostingInEnglish = VisResumeOwnerNoticeMessages.newJobPosting.toBulkItems(JnLanguage.english,
+				"At " + datePlaceholder + " a job posting compatible with your resume was posted:\n\n" + descriptionPlaceholder);
+		List<CcpBulkItem> sentToCompanyInPortuguese = VisResumeOwnerNoticeMessages.resumeSentToCompany.toBulkItems(JnLanguage.portuguese,
+				"Seu currículo acaba de ser enviado a um recrutador da consultoria / empresa " + domainPlaceholder + match);
+		List<CcpBulkItem> sentToCompanyInEnglish = VisResumeOwnerNoticeMessages.resumeSentToCompany.toBulkItems(JnLanguage.english,
+				"Your resume has just been sent to a recruiter of the consultancy / company " + domainPlaceholder + matchInEnglish);
+		List<CcpBulkItem> sentToFreelancerInPortuguese = VisResumeOwnerNoticeMessages.resumeSentToFreelancer.toBulkItems(JnLanguage.portuguese,
+				"Seu currículo acaba de ser enviado a um recrutador freelancer" + match);
+		List<CcpBulkItem> sentToFreelancerInEnglish = VisResumeOwnerNoticeMessages.resumeSentToFreelancer.toBulkItems(JnLanguage.english,
+				"Your resume has just been sent to a freelancer recruiter" + matchInEnglish);
+		items.addAll(jobPostingInPortuguese);
+		items.addAll(jobPostingInEnglish);
+		items.addAll(sentToCompanyInPortuguese);
+		items.addAll(sentToCompanyInEnglish);
+		items.addAll(sentToFreelancerInPortuguese);
+		items.addAll(sentToFreelancerInEnglish);
+		return items;
+	}
+
+	/** The end of the texts of the sending of the resume to a recruiter. */
+	static enum Texts implements CcpJsonFieldName {
+		MATCH_PORTUGUESE { public String getValue() { return ", pois deu \"match\" com uma vaga compatível"; } },
+		MATCH_ENGLISH { public String getValue() { return ", because it was a \"match\" for a compatible position"; } },
 	}
 
 	/**
@@ -230,9 +284,12 @@ public class VisEntityResumeMessage implements CcpEntityConfigurator {
 		@CcpJsonFieldTypeString(allowedValuesEnum = VisResumeMessageTypes.class)
 		messageType,
 
-		/** The {@code message} field: required, text of 10 to 500 characters, the message sent to the owner. */
+		/**
+		 * The {@code message} field: required, text of 10 to 5,500 characters (500 until 2026-12-03, when the whole text of a
+		 * job posting, up to 5,000, came in), the message sent to the owner.
+		 */
 		@CcpJsonFieldValidatorRequired
-		@CcpJsonFieldTypeString(minLength = 10, maxLength = 500)
+		@CcpJsonFieldTypeString(minLength = 10, maxLength = 5500)
 		message,
 		;
 	}

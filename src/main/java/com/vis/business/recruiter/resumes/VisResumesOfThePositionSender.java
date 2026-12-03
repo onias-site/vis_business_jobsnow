@@ -150,6 +150,23 @@ public class VisResumesOfThePositionSender implements Consumer<CcpJsonRepresenta
 		CcpJsonRepresentation sorted = VisBusinessSortResumesOfThePosition.INSTANCE.execute(sortInput);
 		List<CcpJsonRepresentation> sortedRows = sorted.getAsJsonList(VisBusinessSortResumesOfThePosition.Fields.resumes);
 		this.sendTheEmail(position, email, sortedRows);
+		// since 2026-12-03 the owners of the resumes the e-mail showed are told about the sending
+		int total = sortedRows.size();
+		int shown = Math.min(VisBusinessSendResumesToRecruiters.RESUMES_IN_THE_EMAIL, total);
+		List<CcpJsonRepresentation> rowsOfTheEmail = sortedRows.subList(0, shown);
+		Map<String, String> emailHashByResumeId = getEmailHashByResumeId(matchingResumes);
+		VisBusinessSendResumesToRecruiters.tellTheOwnersAboutTheSending(email, rowsOfTheEmail, emailHashByResumeId);
+	}
+
+	// the e-mail (hash) of the owner of each resume, as stored, by the id of the resume
+	private static Map<String, String> getEmailHashByResumeId(List<CcpJsonRepresentation> resumes) {
+		Map<String, String> emailHashByResumeId = new HashMap<>();
+		for (CcpJsonRepresentation resume : resumes) {
+			String resumeId = VisEntityResume.ENTITY.calculateId(resume);
+			String emailHash = resume.getAsString(VisEntityResume.Fields.email);
+			emailHashByResumeId.put(resumeId, emailHash);
+		}
+		return emailHashByResumeId;
 	}
 
 	// the rows of the daily e-mail for the e-mail of the position, each one with the values of the order of the position

@@ -512,6 +512,32 @@ public class VisMessages {
 	}
 
 	/**
+	 * Tells the owner of a resume, through the user bot, about a job posting of {@code vis_job_posting} that found the
+	 * resume (since 2026-12-03): the whole text of the job posting and the moment it was posted.
+	 */
+	public static class VisNewJobPostingForYourResume extends VisMessageToTheResumeOwner{
+		/** The single instance: the class keeps no state. */
+		public final static VisNewJobPostingForYourResume INSTANCE = new VisNewJobPostingForYourResume();
+
+		private VisNewJobPostingForYourResume() {
+			super(VisResumeMessageTypes.newJobPostingForYourResume);
+		}
+	}
+
+	/**
+	 * Tells the owner of a resume, through the user bot, that the resume went in an e-mail of resumes to a recruiter
+	 * (since 2026-12-03): the domain of the recruiter, or that the recruiter is a freelancer.
+	 */
+	public static class VisYourResumeWasSentToARecruiter extends VisMessageToTheResumeOwner{
+		/** The single instance: the class keeps no state. */
+		public final static VisYourResumeWasSentToARecruiter INSTANCE = new VisYourResumeWasSentToARecruiter();
+
+		private VisYourResumeWasSentToARecruiter() {
+			super(VisResumeMessageTypes.resumeSentToRecruiter);
+		}
+	}
+
+	/**
 	 * The ticket of a LinkedIn address reported by a recruiter as not opening, sent to the support operator as the command
 	 * {@code /verifyLinkedinAddress <linkedinAddress> <resumeEmailSha1> <recruiterEmail>} (since 2026-11-12) by the insert
 	 * of {@code vis_invalid_linkedin_report} (since 2026-11-13), with the priority {@value #PRIORITY} (since 2026-11-13; it

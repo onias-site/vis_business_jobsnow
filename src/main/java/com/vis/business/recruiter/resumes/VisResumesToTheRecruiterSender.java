@@ -129,7 +129,7 @@ class VisResumesToTheRecruiterSender implements Consumer<CcpJsonRepresentation> 
 		if(nothingForTheRecruiter) {
 			return;
 		}
-		VisBusinessSendResumesToRecruiters.sendTheEmail(email, rows, this.frontendUrl, this.visApiUrl);
+		VisBusinessSendResumesToRecruiters.sendTheEmail(email, rows, this.resumesOfTheEmail, this.frontendUrl, this.visApiUrl);
 		this.emailsSent[0]++;
 		this.recipients.add(email);
 		boolean notTheFirstEmail = false == recruiter.containsField(VisRecruiterResumesFields.firstEmail);
