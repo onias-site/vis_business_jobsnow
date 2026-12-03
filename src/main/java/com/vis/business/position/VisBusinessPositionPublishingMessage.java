@@ -1,7 +1,10 @@
 package com.vis.business.position;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 
 import com.ccp.business.CcpBusiness;
 import com.ccp.constants.CcpOtherConstants;
@@ -9,6 +12,7 @@ import com.ccp.decorators.CcpJsonFieldName;
 import com.ccp.decorators.CcpJsonRepresentation;
 import com.jn.utils.JnLanguage;
 import com.vis.business.recruiter.resumes.VisBusinessSendResumesToRecruiters;
+import com.vis.business.recruiter.resumes.VisMetropolitanRegions;
 import com.vis.business.recruiter.resumes.VisRecruiterResumesFields;
 import com.vis.business.recruiter.resumes.VisRecruiterResumesTexts;
 import com.vis.entities.VisEntityPosition;
@@ -16,11 +20,14 @@ import com.vis.json.fields.validation.VisJsonFieldsPositionContact;
 
 /**
  * The message of a position in the groups of instant messages (since 2026-11-24), html of Telegram: the header in bold
- * with the link to the resume form, the summary of the position (title, area, seniorities, regions or home office and the
- * contacts; the salary ranges stay out) and the footer in bold with the link to the positions of the recruiter. The texts
- * are system messages ({@link VisRecruiterResumesTexts}); what the recruiter typed is escaped. Up to
- * {@value VisBusinessPublishPositionsInTheGroups#TELEGRAM_LIMIT} characters it is one piece; longer, two: the header and
- * the summary (cut at the limit), then the footer, sent as an answer to the first.
+ * with the link to the resume form, the summary of the position (title, area, seniorities, regions and the contacts; the
+ * salary ranges stay out), the description of the position (since 2026-12-02) and the footer in bold with the link to the
+ * positions of the recruiter. The regions are the names of the metropolitan regions of the ddds ("São Paulo – SP", since
+ * 2026-12-02), the home office first; every region chosen is "Aceita home office ou qualquer lugar do país" (or "Qualquer
+ * lugar do país", without the home office). The texts are system messages ({@link VisRecruiterResumesTexts}); what the
+ * recruiter typed is escaped. Up to {@value VisBusinessPublishPositionsInTheGroups#TELEGRAM_LIMIT} characters it is one
+ * piece; longer, the parts (header and summary, description, footer) go in as few pieces as fit, each one sent as an
+ * answer to the one before; a part longer than the limit is cut at it, never in the middle of an entity or a tag.
  */
 public class VisBusinessPositionPublishingMessage implements CcpBusiness {
 
@@ -43,6 +50,8 @@ public class VisBusinessPositionPublishingMessage implements CcpBusiness {
 		GREATER_THAN { public String getValue() { return ">"; } },
 		GREATER_THAN_ESCAPED { public String getValue() { return "&gt;"; } },
 		DECIMAL_ZERO { public String getValue() { return ".0"; } },
+		NOTHING { public String getValue() { return ""; } },
+		SEMICOLON { public String getValue() { return ";"; } },
 	}
 
 	/** The language of the groups of positions. */
@@ -62,16 +71,71 @@ public class VisBusinessPositionPublishingMessage implements CcpBusiness {
 		String summary = getSummary(position);
 		String paragraph = Constants.PARAGRAPH.getValue();
 		String headerAndSummary = header + paragraph + summary;
-		String whole = headerAndSummary + paragraph + footer;
-		int limit = VisBusinessPublishPositionsInTheGroups.TELEGRAM_LIMIT;
-		boolean fitsInOne = whole.length() <= limit;
-		if(fitsInOne) {
-			return CcpOtherConstants.EMPTY_JSON.put(Fields.pieces, List.of(whole));
-		}
-		int firstPieceLength = Math.min(limit, headerAndSummary.length());
-		String firstPiece = headerAndSummary.substring(0, firstPieceLength);
-		CcpJsonRepresentation response = CcpOtherConstants.EMPTY_JSON.put(Fields.pieces, List.of(firstPiece, footer));
+		String description = getDescription(position);
+		boolean hasDescription = false == description.isEmpty();
+		List<String> parts = hasDescription ? List.of(headerAndSummary, description, footer) : List.of(headerAndSummary, footer);
+		List<String> pieces = getPieces(parts);
+		CcpJsonRepresentation response = CcpOtherConstants.EMPTY_JSON.put(Fields.pieces, pieces);
 		return response;
+	}
+
+	// the parts in as few pieces as fit in the limit, in their order; a part longer than the limit is cut at it
+	private static List<String> getPieces(List<String> parts) {
+		String paragraph = Constants.PARAGRAPH.getValue();
+		int limit = VisBusinessPublishPositionsInTheGroups.TELEGRAM_LIMIT;
+		List<String> pieces = new ArrayList<>();
+		String current = Constants.NOTHING.getValue();
+		for (String part : parts) {
+			String fittingPart = cutAtTheLimit(part, limit);
+			boolean firstOfThePiece = current.isEmpty();
+			if(firstOfThePiece) {
+				current = fittingPart;
+				continue;
+			}
+			String joined = current + paragraph + fittingPart;
+			boolean fits = joined.length() <= limit;
+			if(fits) {
+				current = joined;
+				continue;
+			}
+			pieces.add(current);
+			current = fittingPart;
+		}
+		pieces.add(current);
+		return pieces;
+	}
+
+	// the html of Telegram refuses an entity (&amp;) or a tag cut in the middle
+	private static String cutAtTheLimit(String text, int limit) {
+		boolean fits = text.length() <= limit;
+		if(fits) {
+			return text;
+		}
+		String cut = text.substring(0, limit);
+		String ampersand = Constants.AMPERSAND.getValue();
+		String semicolon = Constants.SEMICOLON.getValue();
+		int lastAmpersand = cut.lastIndexOf(ampersand);
+		int lastSemicolon = cut.lastIndexOf(semicolon);
+		String withoutHalfEntity = lastAmpersand > lastSemicolon ? cut.substring(0, lastAmpersand) : cut;
+		String lessThan = Constants.LESS_THAN.getValue();
+		String greaterThan = Constants.GREATER_THAN.getValue();
+		int lastLessThan = withoutHalfEntity.lastIndexOf(lessThan);
+		int lastGreaterThan = withoutHalfEntity.lastIndexOf(greaterThan);
+		String withoutHalfTag = lastLessThan > lastGreaterThan ? withoutHalfEntity.substring(0, lastLessThan) : withoutHalfEntity;
+		return withoutHalfTag;
+	}
+
+	// the description typed by the recruiter, escaped; empty when the position has none
+	private static String getDescription(CcpJsonRepresentation position) {
+		String description = position.getOrDefault(VisEntityPosition.Fields.description, () -> Constants.NOTHING.getValue());
+		String trimmed = description.trim();
+		boolean noDescription = trimmed.isEmpty();
+		if(noDescription) {
+			return trimmed;
+		}
+		String escapedDescription = escape(trimmed);
+		String descriptionPart = getLine(VisRecruiterResumesTexts.positionPublishingDescription, escapedDescription);
+		return descriptionPart;
 	}
 
 	private static String getSummary(CcpJsonRepresentation position) {
@@ -124,24 +188,40 @@ public class VisBusinessPositionPublishingMessage implements CcpBusiness {
 		return joined;
 	}
 
-	// the ddds of the position; the home office among them comes first, by its name
+	/**
+	 * The regions of the ddds of the position (since 2026-12-02, the names of the metropolitan regions instead of the
+	 * numbers): every region chosen is "Aceita home office ou qualquer lugar do país" (with the home office) or "Qualquer
+	 * lugar do país"; otherwise the home office first, by its name, then the name of each region. A ddd without a region
+	 * keeps its number.
+	 */
 	private static String getRegions(CcpJsonRepresentation position) {
 		List<String> ddds = position.getAsStringList(VisEntityPosition.Fields.ddd);
 		String decimalZero = Constants.DECIMAL_ZERO.getValue();
 		String homeOfficeDdd = Constants.HOME_OFFICE_DDD.getValue();
-		List<String> regions = new ArrayList<>();
-		List<String> otherDdds = new ArrayList<>();
+		String nothing = Constants.NOTHING.getValue();
+		boolean homeOffice = false;
+		Set<String> regionNames = new LinkedHashSet<>();
 		for (String ddd : ddds) {
-			String wholeDdd = ddd.replace(decimalZero, "");
-			boolean homeOffice = homeOfficeDdd.equals(wholeDdd);
-			if(homeOffice) {
-				String homeOfficeName = VisRecruiterResumesTexts.positionPublishingHomeOffice.getMessage(LANGUAGE);
-				regions.add(homeOfficeName);
+			String wholeDdd = ddd.replace(decimalZero, nothing);
+			boolean homeOfficeDddFound = homeOfficeDdd.equals(wholeDdd);
+			if(homeOfficeDddFound) {
+				homeOffice = true;
 				continue;
 			}
-			otherDdds.add(wholeDdd);
+			int dddNumber = Integer.parseInt(wholeDdd);
+			Optional<VisMetropolitanRegions> region = VisMetropolitanRegions.fromDdd(dddNumber);
+			String regionName = region.map(VisMetropolitanRegions::getValue).orElse(wholeDdd);
+			regionNames.add(regionName);
 		}
-		regions.addAll(otherDdds);
+		VisMetropolitanRegions[] allRegions = VisMetropolitanRegions.values();
+		boolean everyRegion = regionNames.size() >= allRegions.length;
+		if(everyRegion) {
+			VisRecruiterResumesTexts anyRegion = homeOffice ? VisRecruiterResumesTexts.positionPublishingAnyRegion : VisRecruiterResumesTexts.positionPublishingAnyRegionOnSite;
+			return anyRegion.getMessage(LANGUAGE);
+		}
+		String homeOfficeName = VisRecruiterResumesTexts.positionPublishingHomeOffice.getMessage(LANGUAGE);
+		List<String> regions = homeOffice ? new ArrayList<>(List.of(homeOfficeName)) : new ArrayList<>();
+		regions.addAll(regionNames);
 		String comma = Constants.COMMA.getValue();
 		String joined = String.join(comma, regions);
 		return joined;

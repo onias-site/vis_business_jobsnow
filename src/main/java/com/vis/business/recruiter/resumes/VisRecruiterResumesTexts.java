@@ -65,7 +65,12 @@ public enum VisRecruiterResumesTexts implements JnSystemMessage {
 	positionPublishingTitle("<b>Vaga: {value}</b>", "<b>Position: {value}</b>"),
 	positionPublishingArea("Área: {value}", "Area: {value}"),
 	positionPublishingSeniority("Senioridades: {value}", "Seniorities: {value}"),
-	positionPublishingRegions("Regiões (DDD): {value}", "Regions (area codes): {value}"),
+	positionPublishingRegions("Regiões: {value}", "Regions: {value}"),
+	// every metropolitan region chosen, with and without the home office (since 2026-12-02)
+	positionPublishingAnyRegion("Aceita home office ou qualquer lugar do país", "Accepts home office or anywhere in the country"),
+	positionPublishingAnyRegionOnSite("Qualquer lugar do país", "Anywhere in the country"),
+	// the description of the position, after the contacts (since 2026-12-02)
+	positionPublishingDescription("<b>Descrição da vaga:</b>\n{value}", "<b>Description of the position:</b>\n{value}"),
 	positionPublishingHomeOffice("Home office", "Home office"),
 	positionPublishingContacts("Contatos:", "Contacts:"),
 	positionPublishingContact_whatsapp("WhatsApp: {value}", "WhatsApp: {value}"),
