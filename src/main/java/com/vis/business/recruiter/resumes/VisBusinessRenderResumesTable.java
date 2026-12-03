@@ -120,7 +120,10 @@ public class VisBusinessRenderResumesTable implements CcpBusiness {
 
 		List<String> languagesAndSkills = resume.getAsStringList(VisRecruiterResumesFields.languagesAndSkills);
 		String languagesAndSkillsLines = getFirstLines(languagesAndSkills, VISIBLE_LANGUAGES_AND_SKILLS, VisRecruiterResumesTexts.moreSkills, language, resumeLink);
-		String languagesAndSkillsCell = cell(languagesAndSkillsLines);
+		// the optional requirements of the position come only in the rows of the e-mails of the resumes of a position
+		List<String> desiredSkillTexts = resume.getAsStringList(VisRecruiterResumesFields.desiredSkillLines);
+		String desiredSkillLines = lines(desiredSkillTexts);
+		String languagesAndSkillsCell = cell(desiredSkillLines + languagesAndSkillsLines);
 
 		List<String> job = resume.getAsStringList(VisRecruiterResumesFields.job);
 		String jobLines = lines(job);

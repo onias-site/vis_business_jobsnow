@@ -99,6 +99,9 @@ public class VisEntityPositionResumes implements CcpEntityConfigurator {
 				+ "<a href=\"{frontendUrl}\" target=\"_blank\">onias.site</a>. Here are the resumes that match the position <strong>{positionTitle}</strong> "
 				+ "added or changed since the last sending, {totalOfResumes} in total (<a href=\"{seeAllUrl}\" target=\"_blank\">see all</a>), "
 				+ "in the order chosen for the position.</p>"; } },
+		// the description of the position, after the opening (since 2026-12-02)
+		DESCRIPTION_PORTUGUESE { public String getValue() { return "<p><strong>Texto da vaga:</strong><br/><br/>{positionDescription}</p>"; } },
+		DESCRIPTION_ENGLISH { public String getValue() { return "<p><strong>Text of the position:</strong><br/><br/>{positionDescription}</p>"; } },
 		CLOSING_PORTUGUESE { public String getValue() { return "<p>Ao abordar o candidato encontrado aqui no nosso site, sempre lhe diga que o encontrou aqui, "
 				+ "isso ajuda muito o nosso trabalho de lhes entregar currículos gratuitamente.</p>"
 				+ "<p>Para mudar a frequência deste envio ou parar de recebê-lo, edite a vaga em <a href=\"{frontendUrl}/meu-recrutamento/vagas\" target=\"_blank\">Minhas vagas</a>.</p>"; } },
@@ -115,10 +118,10 @@ public class VisEntityPositionResumes implements CcpEntityConfigurator {
 	public List<CcpBulkItem> getFirstRecordsToInsert() {
 		String instantTemplateId = VisMessages.VisNotifyRecruiterAboutResumeOfThePosition.class.getName();
 		String periodicTemplateId = VisMessages.VisNotifyRecruiterAboutResumesOfThePosition.class.getName();
-		CcpJsonRepresentation instantPortuguese = getTemplate(instantTemplateId, JnLanguage.portuguese, Texts.INSTANT_SUBJECT_PORTUGUESE, Texts.INSTANT_OPENING_PORTUGUESE, Texts.CLOSING_PORTUGUESE, JnEmailFooter.portuguese);
-		CcpJsonRepresentation instantEnglish = getTemplate(instantTemplateId, JnLanguage.english, Texts.INSTANT_SUBJECT_ENGLISH, Texts.INSTANT_OPENING_ENGLISH, Texts.CLOSING_ENGLISH, JnEmailFooter.english);
-		CcpJsonRepresentation periodicPortuguese = getTemplate(periodicTemplateId, JnLanguage.portuguese, Texts.PERIODIC_SUBJECT_PORTUGUESE, Texts.PERIODIC_OPENING_PORTUGUESE, Texts.CLOSING_PORTUGUESE, JnEmailFooter.portuguese);
-		CcpJsonRepresentation periodicEnglish = getTemplate(periodicTemplateId, JnLanguage.english, Texts.PERIODIC_SUBJECT_ENGLISH, Texts.PERIODIC_OPENING_ENGLISH, Texts.CLOSING_ENGLISH, JnEmailFooter.english);
+		CcpJsonRepresentation instantPortuguese = getTemplate(instantTemplateId, JnLanguage.portuguese, Texts.INSTANT_SUBJECT_PORTUGUESE, Texts.INSTANT_OPENING_PORTUGUESE, Texts.DESCRIPTION_PORTUGUESE, Texts.CLOSING_PORTUGUESE, JnEmailFooter.portuguese);
+		CcpJsonRepresentation instantEnglish = getTemplate(instantTemplateId, JnLanguage.english, Texts.INSTANT_SUBJECT_ENGLISH, Texts.INSTANT_OPENING_ENGLISH, Texts.DESCRIPTION_ENGLISH, Texts.CLOSING_ENGLISH, JnEmailFooter.english);
+		CcpJsonRepresentation periodicPortuguese = getTemplate(periodicTemplateId, JnLanguage.portuguese, Texts.PERIODIC_SUBJECT_PORTUGUESE, Texts.PERIODIC_OPENING_PORTUGUESE, Texts.DESCRIPTION_PORTUGUESE, Texts.CLOSING_PORTUGUESE, JnEmailFooter.portuguese);
+		CcpJsonRepresentation periodicEnglish = getTemplate(periodicTemplateId, JnLanguage.english, Texts.PERIODIC_SUBJECT_ENGLISH, Texts.PERIODIC_OPENING_ENGLISH, Texts.DESCRIPTION_ENGLISH, Texts.CLOSING_ENGLISH, JnEmailFooter.english);
 		CcpJsonRepresentation instantParameters = getParameters(instantTemplateId);
 		CcpJsonRepresentation periodicParameters = getParameters(periodicTemplateId);
 
@@ -129,12 +132,13 @@ public class VisEntityPositionResumes implements CcpEntityConfigurator {
 		return firstRecords;
 	}
 
-	private static CcpJsonRepresentation getTemplate(String templateId, JnLanguage language, Texts subject, Texts opening, Texts closing, JnEmailFooter footer) {
+	private static CcpJsonRepresentation getTemplate(String templateId, JnLanguage language, Texts subject, Texts opening, Texts description, Texts closing, JnEmailFooter footer) {
 		String css = VisEntityRecruiterResumes.Style.CSS.getValue();
 		String resumesTable = "{" + VisRecruiterResumesFields.resumesTable + "}";
 		String seeAll = "{" + VisRecruiterResumesFields.seeAll + "}";
 		String message = "<html><head>" + css + "</head><body>"
 				+ opening.getValue()
+				+ description.getValue()
 				+ resumesTable
 				+ "<p>" + seeAll + "</p>"
 				+ closing.getValue()

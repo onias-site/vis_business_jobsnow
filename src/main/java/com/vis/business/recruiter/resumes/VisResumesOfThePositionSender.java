@@ -23,6 +23,7 @@ import com.vis.entities.VisEntityPositionResumes;
 import com.vis.entities.VisEntityRecruiter;
 import com.vis.entities.VisEntityResume;
 import com.vis.json.fields.validation.VisPositionFrequencyTypes;
+import com.vis.messages.VisEmailHtml;
 import com.vis.messages.VisMessages;
 
 /**
@@ -31,7 +32,9 @@ import com.vis.messages.VisMessages;
  * recebidos para a vaga"). The rows are the ones of the daily e-mail to every recruiter ({@code VisBusinessBuildResumeRow}),
  * for the e-mail that receives the resumes of the position, in the order chosen for the position; the e-mail shows the
  * first {@value VisBusinessSendResumesToRecruiters#RESUMES_IN_THE_EMAIL} and the whole list goes to
- * {@code vis_position_resumes}, opened by the link "see all" (the screen of the resumes of the position).
+ * {@code vis_position_resumes}, opened by the link "see all" (the screen of the resumes of the position). Since 2026-12-02
+ * the e-mail also brings the description of the position and, in each row, the optional requirements (desired skills)
+ * of the position the resume has and has not ({@link VisBusinessPutDesiredSkillLines}).
  * <p>
  * Receives the position and its resumes ({@code position}, {@code resumes}, the resumes as stored). The views, the aliases
  * and the dates of the resumes come in the constructor: a process that sends several positions reads them once.
@@ -51,6 +54,7 @@ public class VisResumesOfThePositionSender implements Consumer<CcpJsonRepresenta
 		SEE_ALL_URL { public String getValue() { return "{frontendUrl}/meu-recrutamento/curriculos-da-vaga?email={email}&vaga={positionTitle}&mes={positionYearMonth}"; } },
 		INSERTION_DATE_PATTERN { public String getValue() { return "dd/MM/yyyy HH:mm:ss"; } },
 		NO_SAVED_RESUME { public String getValue() { return ""; } },
+		NO_DESCRIPTION { public String getValue() { return ""; } },
 	}
 
 	/** The oldest (added) and the newest (last change) times of each resume, by the hash of its e-mail. */
@@ -187,7 +191,14 @@ public class VisResumesOfThePositionSender implements Consumer<CcpJsonRepresenta
 
 		int total = rows.size();
 		int shown = Math.min(VisBusinessSendResumesToRecruiters.RESUMES_IN_THE_EMAIL, total);
-		List<CcpJsonRepresentation> rowsOfTheEmail = rows.subList(0, shown);
+		List<CcpJsonRepresentation> firstRows = rows.subList(0, shown);
+		// only the rows of the e-mail show the optional requirements found and not found (the screen "see all" does not)
+		CcpJsonRepresentation desiredSkillsInput = CcpOtherConstants.EMPTY_JSON
+				.put(VisBusinessPutDesiredSkillLines.Fields.position, position)
+				.put(VisBusinessPutDesiredSkillLines.Fields.resumes, firstRows)
+				.put(VisBusinessPutDesiredSkillLines.Fields.language, VisBusinessSendResumesToRecruiters.LANGUAGE);
+		CcpJsonRepresentation withDesiredSkills = VisBusinessPutDesiredSkillLines.INSTANCE.execute(desiredSkillsInput);
+		List<CcpJsonRepresentation> rowsOfTheEmail = withDesiredSkills.getAsJsonList(VisBusinessPutDesiredSkillLines.Fields.resumes);
 		CcpJsonRepresentation tableInput = CcpOtherConstants.EMPTY_JSON
 				.put(VisRecruiterResumesFields.resumes, rowsOfTheEmail)
 				.put(JnJsonCommonsFields.email, email)
@@ -203,7 +214,10 @@ public class VisResumesOfThePositionSender implements Consumer<CcpJsonRepresenta
 		boolean instantly = VisPositionFrequencyTypes.instantly.name().equals(frequencyName);
 		Class<?> template = instantly ? VisMessages.VisNotifyRecruiterAboutResumeOfThePosition.class : VisMessages.VisNotifyRecruiterAboutResumesOfThePosition.class;
 		String topic = template.getName();
+		String description = position.getOrDefault(VisEntityPosition.Fields.description, () -> Constants.NO_DESCRIPTION.getValue());
+		String positionDescription = VisEmailHtml.escape(description);
 		CcpJsonRepresentation message = CcpOtherConstants.EMPTY_JSON
+				.put(VisRecruiterResumesFields.positionDescription, positionDescription)
 				.put(JnJsonCommonsFields.email, email)
 				.put(JnJsonCommonsFields.language, VisBusinessSendResumesToRecruiters.LANGUAGE)
 				.put(VisRecruiterResumesFields.positionTitle, title)

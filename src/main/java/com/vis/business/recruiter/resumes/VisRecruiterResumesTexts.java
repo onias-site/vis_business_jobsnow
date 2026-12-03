@@ -76,6 +76,9 @@ public enum VisRecruiterResumesTexts implements JnSystemMessage {
 	// the subject of the e-mail of the resumes of a job posting (since 2026-11-27), by the count of resumes
 	jobPostingSubjectOne("currículo encontrado para o anuncio de vaga {firstLine}", "resume found for the job posting {firstLine}"),
 	jobPostingSubjectMany("{total} currículos encontrados para o anuncio de vaga {firstLine}", "{total} resumes found for the job posting {firstLine}"),
+	// the optional requirements (desired skills) of the position in each row of the e-mails of its resumes (since 2026-12-02)
+	desiredSkillsFound("Requisitos opcionais encontrados: {value}", "Optional requirements found: {value}"),
+	desiredSkillsNotFound("Requisitos opcionais não encontrados: {value}", "Optional requirements not found: {value}"),
 	;
 
 	/** The text in Portuguese. */

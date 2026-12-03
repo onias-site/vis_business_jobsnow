@@ -155,4 +155,11 @@ public enum VisRecruiterResumesFields implements CcpJsonFieldName {
 	jobPostingSubject,
 	/** The values of a resume that the rules between recruiter and resume read ({@code VisResumeRecruiterCompatibility}, since 2026-11-28). */
 	resumeOfTheRules,
+	/** The description of the position, escaped, in the e-mails of the resumes of the position (since 2026-12-02). */
+	positionDescription,
+	/**
+	 * The lines of the optional requirements (desired skills) of the position the resume has and has not, at the top of
+	 * the column of languages and skills of the e-mails of the resumes of the position (since 2026-12-02).
+	 */
+	desiredSkillLines,
 }
