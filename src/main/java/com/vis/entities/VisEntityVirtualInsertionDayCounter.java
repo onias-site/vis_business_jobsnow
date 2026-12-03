@@ -20,7 +20,9 @@ import com.jn.json.fields.validation.JnJsonCommonsFields;
  * {@code JnInsertionDayCounterKeys}): the insertion and the reactivation add 1, the deactivation and the delete subtract
  * 1. The daily version of {@link VisEntityVirtualInsertionMonthCounter}, for the line chart of the screen Supply X Demand.
  * Its only field always holds {@code insertionDate}; the group of each counted entity ({@link VisEntityResume},
- * {@link VisEntityViewedResume}) is told apart by its {@code childName}. Cached for 1 hour.
+ * {@link VisEntityViewedResume}) is told apart by its {@code childName}. Since 2026-12-04 the group of
+ * {@link VisEntityJobPosting} counts the job postings saved each day by the {@code timestamp} of their saving (they have no
+ * {@code insertionDate}), and its counts outlive the weekly purge of the records. Cached for 1 hour.
  */
 @CcpEntityCache(3600)
 @CcpEntityFieldsTransformer(JnJsonTransformersFieldsEntityDefault.class)

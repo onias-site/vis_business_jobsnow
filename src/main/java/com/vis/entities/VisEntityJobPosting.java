@@ -13,6 +13,7 @@ import com.ccp.especifications.db.utils.entity.decorators.annotations.CcpEntityD
 import com.ccp.especifications.db.utils.entity.decorators.annotations.CcpEntityFieldsTransformer;
 import com.ccp.especifications.db.utils.entity.decorators.annotations.CcpEntityFieldsValidator;
 import com.ccp.especifications.db.utils.entity.decorators.annotations.CcpEntityGrouperChild;
+import com.ccp.especifications.db.utils.entity.decorators.annotations.CcpEntityGrouperChildCounter;
 import com.ccp.especifications.db.utils.entity.decorators.annotations.CcpEntityGrouperParentCombinations;
 import com.ccp.especifications.db.utils.entity.decorators.annotations.operations.CcpBeforeSaveFromMainEntity;
 import com.ccp.especifications.db.utils.entity.decorators.engine.CcpEntityFactory;
@@ -27,6 +28,7 @@ import com.ccp.json.validations.fields.annotations.type.CcpJsonFieldTypeNumberUn
 import com.ccp.json.validations.fields.annotations.type.CcpJsonFieldTypeString;
 import com.jn.entities.decorators.engine.JnAsyncWriterEntity;
 import com.jn.entities.decorators.engine.JnDisposableEntity;
+import com.jn.entities.decorators.engine.JnGrouperChildCurrentCounterEntityBeforeWrite;
 import com.jn.entities.decorators.engine.JnGrouperChildEntityAfterWrite;
 import com.jn.entities.decorators.engine.JnGrouperChildEntityBeforeWrite;
 import com.jn.entities.fields.transformers.JnJsonTransformersFieldsEntityDefault;
@@ -41,7 +43,11 @@ import com.vis.business.job.posting.VisBusinessSendTheResumesOfTheJobPosting;
 import com.vis.business.job.posting.VisErrorJobPostingDescriptionNotSaved;
 import com.vis.business.job.posting.VisErrorJobPostingWithoutSkills;
 import com.vis.business.job.posting.VisJobPostingPublishingTexts;
+import com.vis.json.transformers.VisInsertionDayCounterCombinations;
+import com.vis.json.transformers.VisInsertionMonthCounterCombinations;
+import com.vis.json.transformers.VisJobPostingDayCounterKeys;
 import com.vis.json.transformers.VisJobPostingHourCombinations;
+import com.vis.json.transformers.VisJobPostingMonthCounterKeys;
 import com.vis.json.transformers.VisJobPostingResumeWeekCombinations;
 import com.vis.json.transformers.VisJobPostingSkillWeekCombinations;
 import com.vis.json.transformers.VisJsonTransformerJobPostingId;
@@ -84,6 +90,10 @@ import com.vis.json.transformers.VisJsonTransformerJobPostingId;
  * ({@link Fields#requiredSkills}): the tab of the job postings of a resume reads the groups of the skills of the resume
  * and shows the job postings of the week whose required skills the resume has, even when the resume was registered after
  * them; for that the records last the week.
+ * <p>
+ * Since 2026-12-04 the job postings saved are counted by the day ({@link VisEntityVirtualInsertionDayCounter}) and by the
+ * month ({@link VisEntityVirtualInsertionMonthCounter}) of their saving, in the groups of {@code vis_job_posting} of those
+ * counters: the refused ones are not counted, and the counts outlive the purge of the records.
  */
 @CcpEntityCache(3600)
 @CcpEntityAsyncWriter(JnAsyncWriterEntity.class)
@@ -113,6 +123,13 @@ import com.vis.json.transformers.VisJsonTransformerJobPostingId;
 @CcpEntityGrouperChild(value = {VisEntityVirtualSkillJobPostingWeek.class}, beforeDecoratorClass = JnGrouperChildEntityBeforeWrite.class, afterDecoratorClass = JnGrouperChildEntityAfterWrite.class,
 		childFields = {"timestamp"})
 @CcpEntityGrouperParentCombinations(parent = VisEntityVirtualSkillJobPostingWeek.class, value = VisJobPostingSkillWeekCombinations.class)
+// how many job postings were saved each day and each month (since 2026-12-04), by the millisecond of the saving. The
+// counter of the current state reads the stored record before and after the write, so a refused job posting (not written)
+// counts nothing; the weekly purge deletes the expired records by a query, outside the entity, so the counts stay
+@CcpEntityGrouperChildCounter(value = {VisEntityVirtualInsertionDayCounter.class}, counterKeyClass = VisJobPostingDayCounterKeys.class, beforeDecoratorClass = JnGrouperChildCurrentCounterEntityBeforeWrite.class)
+@CcpEntityGrouperParentCombinations(parent = VisEntityVirtualInsertionDayCounter.class, value = VisInsertionDayCounterCombinations.class)
+@CcpEntityGrouperChildCounter(value = {VisEntityVirtualInsertionMonthCounter.class}, counterKeyClass = VisJobPostingMonthCounterKeys.class, beforeDecoratorClass = JnGrouperChildCurrentCounterEntityBeforeWrite.class)
+@CcpEntityGrouperParentCombinations(parent = VisEntityVirtualInsertionMonthCounter.class, value = VisInsertionMonthCounterCombinations.class)
 public class VisEntityJobPosting implements CcpEntityConfigurator {
 	/** The single instance: the class keeps no state. */
 	public final static VisEntityJobPosting INSTANCE = new VisEntityJobPosting();
