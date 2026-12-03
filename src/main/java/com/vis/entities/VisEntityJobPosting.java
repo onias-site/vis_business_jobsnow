@@ -43,6 +43,7 @@ import com.vis.business.job.posting.VisBusinessSendTheResumesOfTheJobPosting;
 import com.vis.business.job.posting.VisErrorJobPostingDescriptionNotSaved;
 import com.vis.business.job.posting.VisErrorJobPostingWithoutSkills;
 import com.vis.business.job.posting.VisJobPostingPublishingTexts;
+import com.vis.business.job.posting.VisJobPostingReportSeeds;
 import com.vis.json.transformers.VisInsertionDayCounterCombinations;
 import com.vis.json.transformers.VisInsertionMonthCounterCombinations;
 import com.vis.json.transformers.VisJobPostingDayCounterKeys;
@@ -143,8 +144,10 @@ public class VisEntityJobPosting implements CcpEntityConfigurator {
 	public List<CcpBulkItem> getFirstRecordsToInsert() {
 		List<CcpBulkItem> botSeeds = VisSupportSaveJobPostingBotConfiguration.getSeeds();
 		List<CcpBulkItem> publishingTexts = VisJobPostingPublishingTexts.getSeeds();
+		List<CcpBulkItem> reportSeeds = VisJobPostingReportSeeds.getSeeds();
 		List<CcpBulkItem> seeds = new ArrayList<>(botSeeds);
 		seeds.addAll(publishingTexts);
+		seeds.addAll(reportSeeds);
 		return seeds;
 	}
 
