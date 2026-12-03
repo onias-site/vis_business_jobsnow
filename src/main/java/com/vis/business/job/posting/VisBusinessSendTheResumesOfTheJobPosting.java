@@ -33,7 +33,9 @@ import com.vis.entities.VisEntityRecruiterResumes;
  * {@code vis_recruiter_unsubscribed}. The recruiters and their lists of today
  * are read once (MGIE). The record goes on to the save without the fields that the businesses before it added for one
  * another (since 2026-11-27; until then it was cut to the fields of {@code vis_job_posting}, which dropped the fields of
- * {@code vis_instant_message_position_reply}, the other entity that runs these businesses before its save).
+ * {@code vis_instant_message_position_reply}, the other entity that runs these businesses before its save). Since
+ * 2026-12-04 the e-mails that went for a job posting of {@code /salvarVaga} are counted by day and by month
+ * ({@link VisBusinessCountTheJobPostingTotals}).
  */
 public class VisBusinessSendTheResumesOfTheJobPosting implements CcpBusiness {
 
@@ -71,6 +73,7 @@ public class VisBusinessSendTheResumesOfTheJobPosting implements CcpBusiness {
 		CcpTimeDecorator now = new CcpTimeDecorator();
 		Long midnight = now.getMidnight();
 		String description = json.getAsString(VisEntityJobPosting.Fields.description);
+		int sentEmails = 0;
 		for (CcpJsonRepresentation key : keys) {
 			boolean inactive = false == VisEntityRecruiter.ENTITY.isPresentInThisUnionAll(found, key);
 
@@ -90,8 +93,16 @@ public class VisBusinessSendTheResumesOfTheJobPosting implements CcpBusiness {
 					.put(VisBusinessSendTheResumesToTheRecruiterOfTheJobPosting.Fields.recruiter, recruiter)
 					.put(VisBusinessSendTheResumesToTheRecruiterOfTheJobPosting.Fields.resumeIds, resumeIds)
 					.put(VisBusinessSendTheResumesToTheRecruiterOfTheJobPosting.Fields.description, description);
-			VisBusinessSendTheResumesToTheRecruiterOfTheJobPosting.INSTANCE.execute(sendingInput);
+			CcpJsonRepresentation sending = VisBusinessSendTheResumesToTheRecruiterOfTheJobPosting.INSTANCE.execute(sendingInput);
+			boolean sent = sending.getAsBoolean(VisBusinessSendTheResumesToTheRecruiterOfTheJobPosting.Fields.sent);
+			sentEmails += sent ? 1 : 0;
 		}
+		// since 2026-12-04 the e-mails sent by a job posting of /salvarVaga are counted by day and by month
+		String emailsTotal = VisBusinessCountTheJobPostingTotals.Totals.emails.getValue();
+		CcpJsonRepresentation countingInput = json
+				.put(VisBusinessCountTheJobPostingTotals.Fields.total, emailsTotal)
+				.put(VisBusinessCountTheJobPostingTotals.Fields.amount, sentEmails);
+		VisBusinessCountTheJobPostingTotals.INSTANCE.execute(countingInput);
 		return record;
 	}
 

@@ -29,7 +29,8 @@ import com.vis.entities.VisEntityRecruiter;
  * it is, and one among the inactive recruiters (the twin: unsubscribed, eliminated or who stopped viewing) is not brought
  * back, as the loads of Telegram do; the others are inserted. The two entities are read once, for every e-mail (MGIE).
  * The e-mails go on in {@link Fields#recruiterEmails}, for the e-mail of the resumes
- * ({@link VisBusinessSendTheResumesOfTheJobPosting}).
+ * ({@link VisBusinessSendTheResumesOfTheJobPosting}). Since 2026-12-04 the recruiters inserted by a job posting of
+ * {@code /salvarVaga} are counted by day and by month ({@link VisBusinessCountTheJobPostingTotals}).
  */
 public class VisBusinessRegisterTheRecruitersOfTheJobPosting implements CcpBusiness {
 
@@ -63,6 +64,7 @@ public class VisBusinessRegisterTheRecruitersOfTheJobPosting implements CcpBusin
 		CcpEntity twinEntity = VisEntityRecruiter.ENTITY.getTwinEntity();
 		CcpCrud crud = CcpDependencyInjection.getDependency(CcpCrud.class);
 		CcpSelectUnionAll found = crud.unionAll(recruitersArray, JnDeleteKeysFromCache.INSTANCE, VisEntityRecruiter.ENTITY, twinEntity);
+		int registered = 0;
 		for (CcpJsonRepresentation recruiter : recruiters) {
 			boolean active = VisEntityRecruiter.ENTITY.isPresentInThisUnionAll(found, recruiter);
 
@@ -77,7 +79,14 @@ public class VisBusinessRegisterTheRecruitersOfTheJobPosting implements CcpBusin
 			}
 
 			VisEntityRecruiter.ENTITY.save(recruiter);
+			registered++;
 		}
+		// since 2026-12-04 the recruiters registered by a job posting of /salvarVaga are counted by day and by month
+		String recruitersTotal = VisBusinessCountTheJobPostingTotals.Totals.recruiters.getValue();
+		CcpJsonRepresentation countingInput = json
+				.put(VisBusinessCountTheJobPostingTotals.Fields.total, recruitersTotal)
+				.put(VisBusinessCountTheJobPostingTotals.Fields.amount, registered);
+		VisBusinessCountTheJobPostingTotals.INSTANCE.execute(countingInput);
 		List<String> emails = new ArrayList<>(recruitersByEmail.keySet());
 		CcpJsonRepresentation withTheEmails = json.put(Fields.recruiterEmails, emails);
 		return withTheEmails;
