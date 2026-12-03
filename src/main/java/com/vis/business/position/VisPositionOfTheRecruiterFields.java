@@ -121,6 +121,10 @@ public enum VisPositionOfTheRecruiterFields implements CcpJsonFieldName {
 	@CcpJsonCopyFieldValidationsFrom(VisEntityPosition.Fields.class)
 	frequencyType,
 
+	/** The {@code publishingHour} field of the position, validated as in {@code VisEntityPosition} (since 2026-12-02). */
+	@CcpJsonCopyFieldValidationsFrom(VisEntityPosition.Fields.class)
+	publishingHour,
+
 	/**
 	 * The {@code resumesEmail} field of the position, validated as in {@code VisEntityPosition}; required unless the
 	 * {@code frequencyType} is {@code none} ({@code VisJsonValidatorPositionResumesEmailRequired}).

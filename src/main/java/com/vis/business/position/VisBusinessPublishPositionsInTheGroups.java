@@ -25,9 +25,12 @@ import com.vis.entities.VisEntityVirtualPositionPublishingDay;
 import com.vis.json.transformers.VisPositionPublishingDayCombinations;
 
 /**
- * Publishes in the groups of instant messages the positions of the day (since 2026-11-24), every day at 10:00, by the bot
- * of each position: the group of {@code jn_grouper} of today ({@link VisEntityVirtualPositionPublishingDay}) names the
- * positions with {@code mustSendInGroups} still valid; each one is read by id and goes to every group of its seniorities
+ * Publishes in the groups of instant messages the positions of the day (since 2026-11-24), by the bot of each position:
+ * the group of {@code jn_grouper} of today ({@link VisEntityVirtualPositionPublishingDay}) names the positions with
+ * {@code mustSendInGroups} still valid. Since 2026-12-02 the process runs every hour and publishes only the positions
+ * whose {@code publishingHour} is the hour of the run (America/Sao_Paulo; the positions saved before the field, at
+ * {@value VisBusinessPutPositionPublishingHourDefault#DEFAULT_PUBLISHING_HOUR}); the input may name the hour
+ * ({@code publishingHour}), as a test or a new run of a lost hour does. Each one is read by id and goes to every group of its seniorities
  * and ddds ({@link VisBusinessInstantMessageGroupsOfThePosition}), one message per group, waiting
  * {@value #SECONDS_BETWEEN_MESSAGES} seconds between messages so Telegram does not refuse them (429). A failure in a group
  * (bot blocked, removed from the group) is logged and the next group goes on.
@@ -41,10 +44,19 @@ public class VisBusinessPublishPositionsInTheGroups implements CcpBusiness {
 	public static enum Fields implements CcpJsonFieldName {
 		/** How many positions the group of the day named. */
 		positions,
+		/** The input, optional: the hour whose positions are published, from 0 to 23; the current one when absent. */
+		publishingHour,
+		/** How many positions of the day are published at another hour. */
+		positionsOfOtherHours,
 		/** How many messages were sent. */
 		messagesSent,
 		/** How many sendings failed. */
 		failures,
+	}
+
+	/** The texts of this class. */
+	static enum Constants implements CcpJsonFieldName {
+		HOUR_PATTERN { public String getValue() { return "HH"; } },
 	}
 
 	/** The seconds between two messages. */
@@ -65,7 +77,9 @@ public class VisBusinessPublishPositionsInTheGroups implements CcpBusiness {
 		if(noPosition) {
 			return withPositions.put(Fields.messagesSent, 0).put(Fields.failures, 0);
 		}
+		int publishingHour = getPublishingHourOfTheRun(json);
 		List<CcpJsonRepresentation> positionKeys = new ArrayList<>();
+		List<CcpJsonRepresentation> childrenWithKeys = new ArrayList<>();
 		for (CcpJsonRepresentation child : children) {
 			// a child written before the month of the creation joined the key (2026-11-24) cannot read its position back
 			boolean withoutYearMonth = false == child.containsAllFields(VisEntityPosition.Fields.yearMonth);
@@ -74,13 +88,14 @@ public class VisBusinessPublishPositionsInTheGroups implements CcpBusiness {
 			}
 			CcpJsonRepresentation positionKey = child.getJsonPiece(VisEntityPosition.Fields.title, VisEntityPosition.Fields.recruiter, VisEntityPosition.Fields.yearMonth);
 			positionKeys.add(positionKey);
+			childrenWithKeys.add(child);
 		}
 		int keysCount = positionKeys.size();
 		CcpJsonRepresentation[] positionKeysArray = positionKeys.toArray(new CcpJsonRepresentation[keysCount]);
 		CcpCrud crud = CcpDependencyInjection.getDependency(CcpCrud.class);
 		CcpSelectUnionAll positionsById = crud.unionAll(positionKeysArray, JnDeleteKeysFromCache.INSTANCE, VisEntityPosition.ENTITY);
 		long now = System.currentTimeMillis();
-		int[] counters = {0, 0};
+		int[] counters = {0, 0, 0};
 		for (int index = 0; index < keysCount; index++) {
 			CcpJsonRepresentation positionKey = positionKeys.get(index);
 			boolean inactive = false == VisEntityPosition.ENTITY.isPresentInThisUnionAll(positionsById, positionKey);
@@ -92,14 +107,36 @@ public class VisBusinessPublishPositionsInTheGroups implements CcpBusiness {
 			if(expired) {
 				continue;
 			}
-			CcpJsonRepresentation child = children.get(index);
+			int hourOfThePosition = VisBusinessPutPositionPublishingHourDefault.getPublishingHour(position);
+			boolean otherHour = hourOfThePosition != publishingHour;
+			if(otherHour) {
+				counters[2]++;
+				continue;
+			}
+			// the child of the same key: the children without the month of the creation have no key
+			CcpJsonRepresentation child = childrenWithKeys.get(index);
 			String botType = child.getOrDefault(VisEntityPositionInstantMessageGroup.Fields.botType, () -> JnMessageType.JnBotType.user.name());
 			publish(position, botType, counters);
 		}
 		CcpJsonRepresentation response = withPositions
+				.put(Fields.publishingHour, publishingHour)
+				.put(Fields.positionsOfOtherHours, counters[2])
 				.put(Fields.messagesSent, counters[0])
 				.put(Fields.failures, counters[1]);
 		return response;
+	}
+
+	// the hour named by the input or, without it, the current hour in America/Sao_Paulo
+	private static int getPublishingHourOfTheRun(CcpJsonRepresentation json) {
+		boolean named = json.containsAllFields(Fields.publishingHour);
+		if(named) {
+			return json.getAsIntegerNumber(Fields.publishingHour);
+		}
+		CcpTimeDecorator now = new CcpTimeDecorator();
+		String pattern = Constants.HOUR_PATTERN.getValue();
+		String hour = now.getFormattedDateTime(pattern);
+		int currentHour = Integer.parseInt(hour);
+		return currentHour;
 	}
 
 	// the children of the group of today: the title, the recruiter and the bot of each position

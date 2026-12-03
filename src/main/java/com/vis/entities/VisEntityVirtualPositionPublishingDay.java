@@ -13,8 +13,8 @@ import com.jn.entities.fields.transformers.JnJsonTransformersFieldsEntityDefault
 /**
  * The virtual entity that gives the id of the groups of the positions to publish in the groups of instant messages on each
  * day (since 2026-11-24): one group of {@code jn_grouper} per day ({@code yyyyMMdd}), whose children are the positions with
- * {@code mustSendInGroups} still valid on that day, each one with the bot that publishes it. The process of 10:00 reads
- * the group of the day by id. Not a table of its own.
+ * {@code mustSendInGroups} still valid on that day, each one with the bot that publishes it. The process of every hour reads
+ * the group of the day by id and publishes the positions of its hour ({@code publishingHour}, since 2026-12-02). Not a table of its own.
  */
 @CcpEntityCache(3600)
 @CcpEntityFieldsTransformer(JnJsonTransformersFieldsEntityDefault.class)

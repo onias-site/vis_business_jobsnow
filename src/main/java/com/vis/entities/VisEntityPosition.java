@@ -21,6 +21,7 @@ import com.ccp.especifications.db.utils.entity.decorators.interfaces.CcpEntityCo
 import com.ccp.especifications.db.utils.entity.fields.annotations.CcpEntityFieldPrimaryKey;
 import com.ccp.especifications.db.utils.entity.fields.annotations.CcpEntityFieldTransformer;
 import com.ccp.json.defaultvalues.annotations.CcpJsonFieldDefaultValue;
+import com.ccp.json.validations.fields.annotations.type.CcpJsonFieldTypeNumberInteger;
 import com.ccp.json.validations.fields.annotations.CcpJsonCopyFieldValidationsFrom;
 import com.ccp.json.validations.fields.annotations.CcpJsonFieldValidatorArray;
 import com.ccp.json.validations.fields.annotations.CcpJsonFieldValidatorRequired;
@@ -44,6 +45,7 @@ import com.jn.entities.fields.transformers.JnJsonTransformersFieldsEntityDefault
 import com.jn.json.fields.validation.JnJsonCommonsFields;
 import com.jn.utils.JnDeleteKeysFromCache;
 import com.vis.business.position.VisBusinessPutPositionDefaultValues;
+import com.vis.business.position.VisBusinessPutPositionPublishingHourDefault;
 import com.vis.business.position.VisBusinessReactivateRecruiterWhoSavedAPosition;
 import com.vis.json.fields.validation.VisJsonCommonsFields;
 import com.vis.json.fields.validation.VisJsonFieldsExpirationRange;
@@ -129,7 +131,7 @@ import com.vis.json.transformers.VisSeniorityType;
 @CcpEntityGrouperParentCombinations(parent = VisEntityVirtualDddCounter.class, value = VisDddCounterCombinations.class)
 // one group per day of publishing in the groups of instant messages (since 2026-11-24): every day of the validity of a
 // position with mustSendInGroups; the child is the title, the recruiter and the month of creation (the primary key that
-// reads the position back) and the bot that publishes it, read by the process of 10:00 in the group of the day
+// reads the position back) and the bot that publishes it, read by the process of every hour in the group of the day
 @CcpEntityGrouperChild(value = {VisEntityVirtualPositionPublishingDay.class}, beforeDecoratorClass = JnGrouperChildEntityBeforeWrite.class, afterDecoratorClass = JnGrouperChildEntityAfterWrite.class,
 		childFields = {"title", "recruiter", "yearMonth"},
 		childFieldsProducers = {VisPositionPublishingBotChildField.class})
@@ -291,6 +293,16 @@ import com.vis.json.transformers.VisSeniorityType;
 		@CcpJsonFieldTypeString(allowedValuesEnum = VisPositionFrequencyTypes.class)
 		@CcpJsonFieldDefaultValue(defaultStrings = "daily")
 		frequencyType,
+
+		/**
+		 * The {@code publishingHour} field (since 2026-12-02): the hour of the day, from 0 to 23 (America/Sao_Paulo), at
+		 * which the position is published in the groups of instant messages when {@code mustSendInGroups} is checked;
+		 * {@value VisBusinessPutPositionPublishingHourDefault#DEFAULT_PUBLISHING_HOUR} by default, as an integer, and the
+		 * positions saved before it keep that hour ({@code VisBusinessPublishPositionsInTheGroups}).
+		 */
+		@CcpJsonFieldTypeNumberInteger(minValue = 0, maxValue = 23)
+		@CcpJsonFieldDefaultValue(jsonProducer = VisBusinessPutPositionPublishingHourDefault.class)
+		publishingHour,
 
 		/**
 		 * The {@code resumesEmail} field: the e-mail that receives the resumes found for the position, in the frequency of
