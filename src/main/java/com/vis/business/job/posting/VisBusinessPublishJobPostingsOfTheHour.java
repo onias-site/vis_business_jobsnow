@@ -43,7 +43,10 @@ public class VisBusinessPublishJobPostingsOfTheHour implements CcpBusiness {
 
 	/** The output of this business. */
 	public static enum Fields implements CcpJsonFieldName {
-		/** The day and the hour of the group read. */
+		/**
+		 * The day ({@code yyyyMMdd}) and the hour of the group read: optional in the input (since 2026-12-03), to publish
+		 * again the group of an hour already past; without them, the current day and hour.
+		 */
 		day,
 		hour,
 		/** How many job postings the group of the hour has, and how many were found. */
@@ -71,10 +74,15 @@ public class VisBusinessPublishJobPostingsOfTheHour implements CcpBusiness {
 	public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
 		CcpTimeDecorator now = new CcpTimeDecorator();
 		String dayPattern = VisJobPostingHourCombinations.Constants.DAY_PATTERN.getValue();
-		String day = now.getFormattedDateTime(dayPattern);
+		String today = now.getFormattedDateTime(dayPattern);
 		String hourPattern = VisJobPostingHourCombinations.Constants.HOUR_PATTERN.getValue();
 		String hourText = now.getFormattedDateTime(hourPattern);
-		int hour = Integer.parseInt(hourText);
+		int currentHour = Integer.parseInt(hourText);
+		// since 2026-12-03 the input may name the day and the hour of the group, to publish again a group already past
+		boolean dayGiven = json.containsAllFields(Fields.day);
+		String day = dayGiven ? json.getAsString(Fields.day) : today;
+		boolean hourGiven = json.containsAllFields(Fields.hour);
+		int hour = hourGiven ? json.getAsIntegerNumber(Fields.hour) : currentHour;
 		List<CcpJsonRepresentation> jobPostings = getJobPostingsOfTheHour(day, hour);
 		CcpJsonRepresentation withTheHour = json
 				.put(Fields.day, day)
