@@ -16,8 +16,9 @@ import com.ccp.decorators.CcpTimeDecorator;
 import com.ccp.dependency.injection.CcpDependencyInjection;
 import com.ccp.especifications.db.crud.CcpCrud;
 import com.ccp.especifications.db.crud.CcpSelectUnionAll;
+import com.ccp.especifications.db.crud.CcpUnionAllExecutor;
 import com.jn.business.messages.JnMessageType;
-import com.jn.utils.JnDeleteKeysFromCache;
+import com.jn.json.fields.validation.JnJsonCommonsFields;
 import com.jn.utils.JnGroupers;
 import com.jn.utils.JnSystemProperties;
 import com.vis.business.position.VisBusinessInstantMessageGroupsOfThePosition;
@@ -26,7 +27,6 @@ import com.vis.entities.VisEntityJobPosting;
 import com.vis.entities.VisEntityPositionInstantMessageGroup;
 import com.vis.entities.VisEntityVirtualJobPostingHour;
 import com.vis.json.transformers.VisJobPostingHourCombinations;
-import com.vis.json.transformers.VisJsonTransformerJobPostingId;
 import com.vis.json.transformers.VisSeniorityType;
 
 /**
@@ -124,19 +124,29 @@ public class VisBusinessPublishJobPostingsOfTheHour implements CcpBusiness {
 			return List.of();
 		}
 
-		// the child keeps the text, which gives the key of the record
-		List<CcpJsonRepresentation> keys = new ArrayList<>();
+		// since 2026-12-03 the record is read by the id kept in the child, the id it was saved with: calculated again from
+		// the text, the id of a disposable record depends on the period of now, and a change of the period of the entity
+		// (daily to weekly on 2026-12-02) made the records of the day not found
+		List<String> ids = new ArrayList<>();
 		for (String childText : childTexts) {
 			CcpJsonRepresentation child = new CcpJsonRepresentation(childText);
-			CcpJsonRepresentation description = child.getJsonPiece(VisEntityJobPosting.Fields.description);
-			CcpJsonRepresentation withTheId = VisJsonTransformerJobPostingId.INSTANCE.execute(description);
-			CcpJsonRepresentation key = withTheId.getJsonPiece(VisEntityJobPosting.Fields.postId);
-			keys.add(key);
+			String id = child.getAsString(JnJsonCommonsFields.id);
+			ids.add(id);
 		}
-		CcpJsonRepresentation[] keysArray = keys.toArray(new CcpJsonRepresentation[0]);
 		CcpCrud crud = CcpDependencyInjection.getDependency(CcpCrud.class);
-		CcpSelectUnionAll found = crud.unionAll(keysArray, JnDeleteKeysFromCache.INSTANCE, VisEntityJobPosting.ENTITY);
-		List<CcpJsonRepresentation> records = found.getEntityRows(VisEntityJobPosting.ENTITY);
+		CcpUnionAllExecutor unionAllExecutor = crud.getUnionAllExecutor();
+		CcpSelectUnionAll found = unionAllExecutor.unionAllByIds(ids, VisEntityJobPosting.ENTITY);
+		List<CcpJsonRepresentation> rows = found.getEntityRows(VisEntityJobPosting.ENTITY);
+		// a document not found still comes as a row, with no field of the record: it is not published, never as a message
+		// without the text
+		List<CcpJsonRepresentation> records = new ArrayList<>();
+		for (CcpJsonRepresentation row : rows) {
+			boolean notFound = false == row.containsAllFields(VisEntityJobPosting.Fields.description);
+			if(notFound) {
+				continue;
+			}
+			records.add(row);
+		}
 		return records;
 	}
 
