@@ -12,8 +12,8 @@ import com.vis.entities.VisEntityPosition;
 
 /**
  * The active positions (in {@code vis_position}, not expired) that receive their resumes in the given frequencies (since
- * 2026-11-24): the processes of the resumes of the positions and the daily e-mail to every recruiter, which leaves out the
- * recruiters who already receive the resumes of a position. A complex query, run only by the scheduled processes and by
+ * 2026-11-24): the processes of the resumes of the positions (until 2026-12-02 also the e-mail of the resumes to every
+ * recruiter, which left out the recruiters of the positions). A complex query, run only by the scheduled processes and by
  * the queue listener of the resumes (OQL).
  */
 public class VisBusinessActivePositionsOfTheFrequency implements CcpBusiness {

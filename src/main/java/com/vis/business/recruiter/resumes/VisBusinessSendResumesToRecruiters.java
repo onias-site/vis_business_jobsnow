@@ -41,9 +41,6 @@ import com.vis.entities.VisEntityRecruiter;
 import com.vis.entities.VisEntityRecruiterFirstEmail;
 import com.vis.entities.VisEntityRecruiterQueueCursor;
 import com.vis.entities.VisEntityRecruiterResumes;
-import com.vis.entities.VisEntityPosition;
-import com.vis.business.position.VisBusinessActivePositionsOfTheFrequency;
-import com.vis.json.fields.validation.VisPositionFrequencyTypes;
 import com.vis.entities.VisEntityRecruiterSignUpReturn;
 import com.vis.entities.VisEntityRecruiterUnsubscribed;
 import com.vis.entities.VisEntityResume;
@@ -236,10 +233,8 @@ public class VisBusinessSendResumesToRecruiters implements CcpBusiness {
 		List<CcpJsonRepresentation> recruiters = getRecruiters();
 		Set<String> recruitersWithFirstEmail = getRecruitersWithFirstEmail();
 		List<CcpJsonRepresentation> recruitersInOrder = getRecruitersInOrder(recruiters, lastViewByRecruiter, viewsSince, lastPositionOfTheLastRun, recruitersWithFirstEmail, telegramSince, lastLegacyPositionOfTheLastRun, lastNonProfessionalPositionOfTheLastRun, lastLegacyActivePositionOfTheLastRun);
-		// who already receives the resumes of an active position (instantly, hourly, daily or weekly) does not receive this
-		// e-mail of every recent resume (since 2026-11-24)
-		Set<String> recruitersWithPositions = getRecruitersWithPositions();
-		recruitersInOrder.removeIf(recruiter -> recruitersWithPositions.contains(recruiter.getAsString(VisEntityRecruiter.Fields.email).toLowerCase()));
+		// since 2026-12-03 a recruiter with an active position receives this e-mail too (from 2026-11-24 to 2026-12-02 they were
+		// left out, and a position without compatible resumes left its recruiter with no e-mail at all)
 		// the process runs every hour (since 2026-11-27): who already received the e-mail today waits for tomorrow
 		Set<String> recipientsOfToday = getRecipientsOfToday(restrictedTo, now);
 		recruitersInOrder.removeIf(recruiter -> recipientsOfToday.contains(recruiter.getAsString(VisRecruiterResumesFields.emailHash)));
@@ -989,25 +984,6 @@ public class VisBusinessSendResumesToRecruiters implements CcpBusiness {
 		CcpJsonRepresentation lastViewValues = CcpOtherConstants.EMPTY_JSON.put(VisRecruiterResumesFields.date, lastViewDate);
 		String lastViewLine = VisRecruiterResumesTexts.lastView.getMessage(LANGUAGE, lastViewValues);
 		return lastViewLine;
-	}
-
-	/**
-	 * The e-mails (in lower case) that receive the resumes of an active position: the {@code resumesEmail} of the positions
-	 * not expired whose frequency sends resumes.
-	 */
-	static Set<String> getRecruitersWithPositions() {
-		List<String> frequencies = List.of(VisPositionFrequencyTypes.instantly.name(), VisPositionFrequencyTypes.hourly.name(),
-				VisPositionFrequencyTypes.daily.name(), VisPositionFrequencyTypes.weekly.name());
-		CcpJsonRepresentation positionsInput = CcpOtherConstants.EMPTY_JSON.put(VisBusinessActivePositionsOfTheFrequency.Fields.frequencyType, frequencies);
-		CcpJsonRepresentation positionsOutput = VisBusinessActivePositionsOfTheFrequency.INSTANCE.execute(positionsInput);
-		List<CcpJsonRepresentation> positions = positionsOutput.getAsJsonList(VisBusinessActivePositionsOfTheFrequency.Fields.positions);
-		Set<String> emails = new HashSet<>();
-		for (CcpJsonRepresentation position : positions) {
-			String email = position.getOrDefault(VisEntityPosition.Fields.resumesEmail, () -> "");
-			String lowerCaseEmail = email.toLowerCase();
-			emails.add(lowerCaseEmail);
-		}
-		return emails;
 	}
 
 	/**
