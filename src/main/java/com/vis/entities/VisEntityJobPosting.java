@@ -33,6 +33,7 @@ import com.jn.entities.decorators.engine.JnGrouperChildEntityAfterWrite;
 import com.jn.entities.decorators.engine.JnGrouperChildEntityBeforeWrite;
 import com.jn.entities.fields.transformers.JnJsonTransformersFieldsEntityDefault;
 import com.vis.business.bots.job.posting.VisSupportSaveJobPostingBotConfiguration;
+import com.vis.business.job.posting.VisBusinessChooseThePublishingMinuteOfTheJobPosting;
 import com.vis.business.job.posting.VisBusinessFindTheMostCoveredSkills;
 import com.vis.business.job.posting.VisBusinessFindTheSkillsOfTheJobPosting;
 import com.vis.business.job.posting.VisBusinessLogTheRefusedJobPosting;
@@ -47,7 +48,7 @@ import com.vis.business.job.posting.VisJobPostingReportSeeds;
 import com.vis.json.transformers.VisInsertionDayCounterCombinations;
 import com.vis.json.transformers.VisInsertionMonthCounterCombinations;
 import com.vis.json.transformers.VisJobPostingDayCounterKeys;
-import com.vis.json.transformers.VisJobPostingHourCombinations;
+import com.vis.json.transformers.VisJobPostingMinuteCombinations;
 import com.vis.json.transformers.VisJobPostingMonthCounterKeys;
 import com.vis.json.transformers.VisJobPostingResumeWeekCombinations;
 import com.vis.json.transformers.VisJobPostingSkillWeekCombinations;
@@ -72,13 +73,17 @@ import com.vis.json.transformers.VisJsonTransformerJobPostingId;
  * there are no filters), the job posting is refused ({@link VisBusinessSaveTheDescriptionOfTheJobPosting},
  * {@link VisErrorJobPostingDescriptionNotSaved});</li>
  * <li>last, the usual e-mail of resumes to each of those recruiters with the resumes found, at most one e-mail of resumes
- * a day per recruiter ({@link VisBusinessSendTheResumesOfTheJobPosting}).</li>
+ * a day per recruiter ({@link VisBusinessSendTheResumesOfTheJobPosting});</li>
+ * <li>last of all (since 2026-12-03), the minute of its publishing in the groups of technology
+ * ({@link VisBusinessChooseThePublishingMinuteOfTheJobPosting}).</li>
  * </ol>
  * A refusal is handled by {@link VisBusinessLogTheRefusedJobPosting}, which only logs it, and cancels the save: the
- * job posting is not written, not grouped by hour and not published. The records are discarded week by week (day by day
- * until 2026-12-02). Each one is also the child (its text and its id) of one group of
- * {@link VisEntityVirtualJobPostingHour}: the day of the saving and one of the hours still to come in it, from the next
- * hour to 23, chosen by the millisecond of the saving; saved at 23h, the hour 0 of the next day (since 2026-11-27).
+ * job posting is not written, not grouped by minute and not published. The records are discarded week by week (day by
+ * day until 2026-12-02). Each one is also the child (its text and its id) of the group of
+ * {@link VisEntityVirtualJobPostingMinute} of the minute of its publishing ({@link Fields#publishingDay},
+ * {@link Fields#publishingMinute}), at most 10 job postings a minute, published by
+ * {@code VisBusinessPublishJobPostingsOfTheMinute} (since 2026-12-03; until then, the group of an hour still to come in
+ * the day of the saving, published hour by hour).
  * <p>
  * Since 2026-12-01 the record keeps the ids of the resumes its search found ({@link Fields#resumeIds}) and is also the
  * child (its text, the millisecond of its saving and its id) of the group of {@link VisEntityVirtualResumeJobPostingWeek}
@@ -106,14 +111,15 @@ import com.vis.json.transformers.VisJsonTransformerJobPostingId;
 // that search and, last, the e-mail of the resumes found to the recruiters. A text without skills, or whose text did not
 // become a new description of the filters, is refused: the handled exception only logs and cancels the save
 @CcpBeforeSaveFromMainEntity(execute = {VisBusinessRegisterTheRecruitersOfTheJobPosting.class, VisBusinessFindTheSkillsOfTheJobPosting.class, VisBusinessFindTheMostCoveredSkills.class,
-		VisBusinessSaveTheResumeFilterOfTheJobPosting.class, VisBusinessSaveTheDescriptionOfTheJobPosting.class, VisBusinessSendTheResumesOfTheJobPosting.class},
+		VisBusinessSaveTheResumeFilterOfTheJobPosting.class, VisBusinessSaveTheDescriptionOfTheJobPosting.class, VisBusinessSendTheResumesOfTheJobPosting.class,
+		VisBusinessChooseThePublishingMinuteOfTheJobPosting.class},
 		operationHandlers = {@CcpExceptionFlow(whenThrowing = VisErrorJobPostingWithoutSkills.class, thenExecute = {VisBusinessLogTheRefusedJobPosting.class}),
 				@CcpExceptionFlow(whenThrowing = VisErrorJobPostingDescriptionNotSaved.class, thenExecute = {VisBusinessLogTheRefusedJobPosting.class})})
-// one group per day and hour still to come in it (the next hour to 23, by the millisecond): the child is a JSON text with the text of the job
-// posting and its id
-@CcpEntityGrouperChild(value = {VisEntityVirtualJobPostingHour.class}, beforeDecoratorClass = JnGrouperChildEntityBeforeWrite.class, afterDecoratorClass = JnGrouperChildEntityAfterWrite.class,
+// one group per minute of publishing (since 2026-12-03; per hour until then), chosen before the save and kept in the
+// record: the child is a JSON text with the text of the job posting and its id
+@CcpEntityGrouperChild(value = {VisEntityVirtualJobPostingMinute.class}, beforeDecoratorClass = JnGrouperChildEntityBeforeWrite.class, afterDecoratorClass = JnGrouperChildEntityAfterWrite.class,
 		childFields = {"description"})
-@CcpEntityGrouperParentCombinations(parent = VisEntityVirtualJobPostingHour.class, value = VisJobPostingHourCombinations.class)
+@CcpEntityGrouperParentCombinations(parent = VisEntityVirtualJobPostingMinute.class, value = VisJobPostingMinuteCombinations.class)
 // one group per resume found by the search and week of the saving: the child is a JSON text with the text of the job
 // posting, the millisecond of its saving and its id
 @CcpEntityGrouperChild(value = {VisEntityVirtualResumeJobPostingWeek.class}, beforeDecoratorClass = JnGrouperChildEntityBeforeWrite.class, afterDecoratorClass = JnGrouperChildEntityAfterWrite.class,
@@ -192,8 +198,8 @@ public class VisEntityJobPosting implements CcpEntityConfigurator {
 		avgPj,
 
 		/**
-		 * The {@code timestamp} field: the millisecond of the saving, set by the command of the bot; it gives the group of
-		 * the record ({@code VisJobPostingHourCombinations}). A number, not the unsigned integer of
+		 * The {@code timestamp} field: the millisecond of the saving, set by the command of the bot; it gives the minute of
+		 * the publishing ({@code VisBusinessChooseThePublishingMinuteOfTheJobPosting}). A number, not the unsigned integer of
 		 * {@code JnJsonCommonsFields}: the record crosses the queue of the entity as JSON, where the millisecond becomes a
 		 * double written in scientific notation ({@code 1.76E12}), which the unsigned integer refuses; a double holds it
 		 * exactly, and the index keeps it as {@code long}.
@@ -227,6 +233,22 @@ public class VisEntityJobPosting implements CcpEntityConfigurator {
 		@CcpJsonFieldValidatorArray
 		@CcpJsonFieldTypeString(minLength = 2, maxLength = 50)
 		requiredSkills,
+
+		/**
+		 * The {@code publishingDay} field (since 2026-12-03): the day ({@code yyyyMMdd}) of the publishing of the job
+		 * posting in the groups of technology, written by {@code VisBusinessChooseThePublishingMinuteOfTheJobPosting}.
+		 */
+		@CcpJsonFieldTypeString(minLength = 8, maxLength = 8, regexValidation = "^[0-9]{8}$")
+		publishingDay,
+
+		/**
+		 * The {@code publishingMinute} field (since 2026-12-03): the minute of the day of the publishing,
+		 * {@code hour * 60 + minute}, from 0 to 1439, written by {@code VisBusinessChooseThePublishingMinuteOfTheJobPosting};
+		 * with {@link #publishingDay} it gives the group of the record ({@code VisJobPostingMinuteCombinations}). A number,
+		 * as {@link #timestamp}: the record may cross the queue as JSON.
+		 */
+		@CcpJsonFieldTypeNumber
+		publishingMinute,
 		;
 	}
 }

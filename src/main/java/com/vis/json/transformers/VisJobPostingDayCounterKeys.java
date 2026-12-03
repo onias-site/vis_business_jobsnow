@@ -12,7 +12,7 @@ import com.jn.json.fields.validation.JnJsonCommonsFields;
  * The key of the counter of the job postings of {@code /salvarVaga} by day (since 2026-12-04; {@code counterKeyClass} of a
  * {@code @CcpEntityGrouperChildCounter} counted by {@code JnGrouperChildCurrentCounterEntityBeforeWrite}): the day
  * ({@code yyyyMMdd}) of the {@code timestamp} of the stored job posting, the millisecond of its saving, in the time zone
- * of {@code CcpTimeDecorator} (as the group of its hour, {@link VisJobPostingHourCombinations}); no key when it has none.
+ * of {@code CcpTimeDecorator} (as the group of its minute, {@link VisJobPostingMinuteCombinations}); no key when it has none.
  */
 public class VisJobPostingDayCounterKeys implements Function<CcpJsonRepresentation, List<String>>{
 	/** The single instance: the class keeps no state. */
