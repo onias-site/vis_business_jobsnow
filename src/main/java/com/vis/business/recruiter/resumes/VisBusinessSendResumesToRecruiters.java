@@ -813,10 +813,10 @@ public class VisBusinessSendResumesToRecruiters implements CcpBusiness {
 	/**
 	 * Writes the whole list of the recruiter (read by the screen "see all") and sends the e-mail with the first
 	 * {@value #RESUMES_IN_THE_EMAIL}. The subject, the text and the paragraph "see all" count the whole list, the same the
-	 * screen "see all" shows. Since 2026-12-03 the owners of the resumes the e-mail shows are told about the sending.
-	 * @param resumesOfTheEmail the resumes the rows came from ({@link #getResumesOfTheEmail}), which give the owners
+	 * screen "see all" shows. The owners of the resumes are not told about this sending (asked on 2026-12-03): the same
+	 * resume goes to many recruiters a day; only the e-mails of a position and of a job posting tell them.
 	 */
-	static void sendTheEmail(String email, List<CcpJsonRepresentation> rowsWithSubjectItems, List<CcpJsonRepresentation> resumesOfTheEmail, String frontendUrl, String visApiUrl) {
+	static void sendTheEmail(String email, List<CcpJsonRepresentation> rowsWithSubjectItems, String frontendUrl, String visApiUrl) {
 		CcpJsonRepresentation subjectValues = getSubjectValues(rowsWithSubjectItems);
 		List<CcpJsonRepresentation> rows = new ArrayList<>();
 		for (CcpJsonRepresentation rowWithSubjectItems : rowsWithSubjectItems) {
@@ -857,8 +857,6 @@ public class VisBusinessSendResumesToRecruiters implements CcpBusiness {
 		String topic =VisMessages.VisNotifyRecruiterAboutResumes.class.getName();
 		JnMessageType[] messageTypes = {JnMessageType.email};
 		new JnSendMessageToUser().sendAllMessages(message, topic, messageTypes, JnMessageSenderExceptionHandler.LENIENT);
-		Map<String, String> emailHashByResumeId = getEmailHashByResumeId(resumesOfTheEmail);
-		tellTheOwnersAboutTheSending(email, rowsOfTheEmail, emailHashByResumeId);
 	}
 
 	/**
@@ -879,7 +877,8 @@ public class VisBusinessSendResumesToRecruiters implements CcpBusiness {
 
 	/**
 	 * Tells the owners of the resumes an e-mail of resumes showed that their resume was just sent to the recruiter (since
-	 * 2026-12-03, {@link VisBusinessTellTheOwnersAboutTheSending}).
+	 * 2026-12-03, {@link VisBusinessTellTheOwnersAboutTheSending}): the e-mails of a position and of a job posting, not the
+	 * daily one.
 	 * @param email the e-mail of the recruiter
 	 * @param rowsOfTheEmail the rows the e-mail showed
 	 * @param emailHashByResumeId the e-mail (hash) of the owner of each resume, by the id of the resume

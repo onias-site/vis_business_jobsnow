@@ -16,8 +16,9 @@ import com.vis.json.transformers.VisViewedResumeRecruiterDomain;
  * 2026-12-03): each owner with a chat in {@code jn_instant_messenger_user} gets a record in {@code vis_resume_message}
  * ({@code resumeSentToRecruiter}), whose save sends it through the user bot ({@code VisYourResumeWasSentToARecruiter}).
  * The text names the domain of the recruiter, or tells that the recruiter is a freelancer (an e-mail of a
- * non-professional domain). Run after every e-mail of resumes: the daily one, the one of a position and the one of a job
- * posting, for the resumes the e-mail shows.
+ * non-professional domain). Run after the e-mail of resumes of a position and the one of a job posting, for the resumes
+ * the e-mail shows; not after the daily e-mail to every recruiter (since 2026-12-03, asked by the user), which sends the
+ * same resume to many recruiters a day.
  */
 public class VisBusinessTellTheOwnersAboutTheSending implements CcpBusiness {
 
