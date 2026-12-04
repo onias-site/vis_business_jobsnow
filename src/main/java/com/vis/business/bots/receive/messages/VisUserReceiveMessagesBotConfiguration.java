@@ -23,6 +23,12 @@ import com.vis.business.bots.VisUserBotCommands;
  */
 public final class VisUserReceiveMessagesBotConfiguration {
 
+	/** Where the user without a password goes (since 2026-12-04): the site opens the login modal, which registers the user. */
+	private static final String LOGIN_LINK = "https://onias.site?modal=login";
+
+	/** Where the user without an active resume goes (since 2026-12-04): the screen of the resume. */
+	private static final String RESUME_LINK = "https://onias.site/meus-dados/sobre-mim";
+
 	private VisUserReceiveMessagesBotConfiguration() {}
 
 	/**
@@ -47,17 +53,17 @@ public final class VisUserReceiveMessagesBotConfiguration {
 		CcpJsonRepresentation invalidEmailFlow = JnEntityBotCommandStep.getStepFlow(invalidEmail, emailStep, botReply);
 		CcpJsonRepresentation alreadyRegisteredFlow = JnEntityBotCommandStep.getStepFlow(alreadyRegistered, "", botReply);
 		CcpJsonRepresentation passwordNotFoundFlow = getFlowWithText(VisUserReceiveMessagesStatus.passwordNotFound
-				, "Primeiro cadastre o seu usuário e depois cadastre o seu currículo, é mais rápido e simples do que você imagina"
-				, "First register your user and then register your resume, it is faster and simpler than you imagine"
-				, "Primero registre su usuario y luego registre su currículum, es más rápido y sencillo de lo que imagina");
+				, "Primeiro cadastre o seu usuário e depois cadastre o seu currículo, é mais rápido e simples do que você imagina. Acesse " + LOGIN_LINK
+				, "First register your user and then register your resume, it is faster and simpler than you imagine. Go to " + LOGIN_LINK
+				, "Primero registre su usuario y luego registre su currículum, es más rápido y sencillo de lo que imagina. Acceda a " + LOGIN_LINK);
 		CcpJsonRepresentation inactiveResumeFlow = getFlowWithText(VisUserReceiveMessagesStatus.inactiveResume
-				, "Reative o seu currículo para poder receber nossas vagas"
-				, "Reactivate your resume to receive our job postings"
-				, "Reactive su currículum para poder recibir nuestras vacantes");
+				, "Reative o seu currículo para poder receber nossas vagas. Acesse " + RESUME_LINK
+				, "Reactivate your resume to receive our job postings. Go to " + RESUME_LINK
+				, "Reactive su currículum para poder recibir nuestras vacantes. Acceda a " + RESUME_LINK);
 		CcpJsonRepresentation resumeNotFoundFlow = getFlowWithText(VisUserReceiveMessagesStatus.resumeNotFound
-				, "Cadastre o seu currículo, é mais rápido e simples do que você imagina"
-				, "Register your resume, it is faster and simpler than you imagine"
-				, "Registre su currículum, es más rápido y sencillo de lo que imagina");
+				, "Cadastre o seu currículo, é mais rápido e simples do que você imagina. Acesse " + RESUME_LINK
+				, "Register your resume, it is faster and simpler than you imagine. Go to " + RESUME_LINK
+				, "Registre su currículum, es más rápido y sencillo de lo que imagina. Acceda a " + RESUME_LINK);
 		CcpJsonRepresentation checkEmailStep = JnEntityBotCommandStep.getBotCommandStep(emailStep, VisUserReceiveMessagesCheckEmail.class, tokenStep
 				, invalidEmailFlow, alreadyRegisteredFlow, passwordNotFoundFlow, inactiveResumeFlow, resumeNotFoundFlow);
 
@@ -96,8 +102,8 @@ public final class VisUserReceiveMessagesBotConfiguration {
 						, "Você excedeu o número de tentativas e está bloqueado: não poderá mais usar o comando /receberVagasAderentesAoMeuPerfil por este bot."
 						, "You exceeded the number of attempts and are blocked: you can no longer use the command /receiveMessages through this bot.")
 				.systemMessage(VisUserReceiveMessagesMessages.resumeNotFound
-						, "Cadastre o seu currículo, é mais rápido e simples do que você imagina"
-						, "Register your resume, it is faster and simpler than you imagine")
+						, "Cadastre o seu currículo, é mais rápido e simples do que você imagina. Acesse " + RESUME_LINK
+						, "Register your resume, it is faster and simpler than you imagine. Go to " + RESUME_LINK)
 				.systemMessage(VisUserReceiveMessagesMessages.chatSaved
 						, "Pronto! A partir de agora você receberá por aqui as vagas compatíveis com o seu currículo e as mensagens do Onias.Site sobre ele."
 						, "Done! From now on you will receive here the job postings compatible with your resume and the messages of Onias.Site about it.")
