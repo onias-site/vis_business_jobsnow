@@ -26,14 +26,14 @@ import com.vis.entities.VisEntityTelegramPosition;
  * points of {@link VisEntityStatisSkillLineChart} and their group of positions, the pie charts of
  * {@link VisEntityStatisSkillPieChart} (each position counted once, whatever its skills) and the groups of JSON texts of
  * {@link VisEntityStatisSkill} (the months of a skill), of {@link VisStatisSkillAllRegionsGroups} (the months of a skill in
- * every region and seniority) and of the pie chart (the skills of a month). The writes go by bulk,
+ * every region and seniority), of {@link VisStatisSkillHistoryGroup} (every skill with its total in the whole history) and of the pie chart (the skills of a month). The writes go by bulk,
  * which the decorators of the groups do not see, so the groups are written here, each one replaced as a whole; a bulk
  * keeps a single item per document, so each group goes with all its children.
  *
  * <p>It is a batch process run by hand after the load, not an online request.
  *
  * <p>Output: {@code positionsRead}, {@code lineCharts}, {@code statisSkills}, {@code pieCharts} and
- * {@code skillsOfAllRegions}.
+ * {@code skillsOfAllRegions} and {@code skillsOfTheHistory}.
  */
 public class VisBusinessRecalculateSkillStatistics implements CcpBusiness {
 
@@ -121,6 +121,9 @@ public class VisBusinessRecalculateSkillStatistics implements CcpBusiness {
 		VisStatisSkillAllRegionsGroups allRegionsGroups = new VisStatisSkillAllRegionsGroups(lineChartsWithTheirTotals);
 		List<CcpBulkItem> itemsOfAllRegions = allRegionsGroups.getItems();
 		items.addAll(itemsOfAllRegions);
+		VisStatisSkillHistoryGroup historyGroup = new VisStatisSkillHistoryGroup(lineChartsWithTheirTotals);
+		List<CcpBulkItem> itemsOfTheHistory = historyGroup.getItems();
+		items.addAll(itemsOfTheHistory);
 
 		writeInBatches(items);
 
@@ -129,12 +132,14 @@ public class VisBusinessRecalculateSkillStatistics implements CcpBusiness {
 		int statisSkillsCount = statisSkills.size();
 		int pieChartsCount = pieCharts.size();
 		int skillsOfAllRegionsCount = allRegionsGroups.getSkillsCount();
+		int skillsOfTheHistoryCount = historyGroup.getSkillsCount();
 		CcpJsonRepresentation jsonWithPositions = json.put(VisTelegramLoadFields.positionsRead, positionsCount);
 		CcpJsonRepresentation jsonWithLineCharts = jsonWithPositions.put(VisTelegramLoadFields.lineCharts, lineChartsCount);
 		CcpJsonRepresentation jsonWithStatisSkills = jsonWithLineCharts.put(VisTelegramLoadFields.statisSkills, statisSkillsCount);
 		CcpJsonRepresentation jsonWithPieCharts = jsonWithStatisSkills.put(VisTelegramLoadFields.pieCharts, pieChartsCount);
 		CcpJsonRepresentation jsonWithSkillsOfAllRegions = jsonWithPieCharts.put(VisTelegramLoadFields.skillsOfAllRegions, skillsOfAllRegionsCount);
-		return jsonWithSkillsOfAllRegions;
+		CcpJsonRepresentation jsonWithSkillsOfTheHistory = jsonWithSkillsOfAllRegions.put(VisTelegramLoadFields.skillsOfTheHistory, skillsOfTheHistoryCount);
+		return jsonWithSkillsOfTheHistory;
 	}
 
 	/**

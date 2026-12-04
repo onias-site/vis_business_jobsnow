@@ -61,6 +61,8 @@ public enum VisTelegramLoadFields implements CcpJsonFieldName {
 	pieCharts,
 	/** How many skills got the group of their months in every region and seniority. */
 	skillsOfAllRegions,
+	/** How many skills the group of the whole history of the skills has. */
+	skillsOfTheHistory,
 	/** How many skills were ranked. */
 	skillsRanked,
 	/** How many skills have some occurrence. */
