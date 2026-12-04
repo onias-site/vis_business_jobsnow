@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import com.ccp.business.CcpBusiness;
+import com.ccp.constants.CcpOtherConstants;
 import com.ccp.decorators.CcpJsonFieldName;
 import com.ccp.decorators.CcpJsonRepresentation;
 import com.ccp.especifications.db.utils.entity.decorators.engine.CcpEntityMetaData;
@@ -15,6 +16,8 @@ import com.vis.entities.VisEntityRecruiter;
 import com.vis.entities.VisEntityResume;
 import com.vis.entities.VisEntitySkillFixHierarchyPending;
 import com.vis.entities.VisEntitySkillPending;
+import com.vis.entities.VisEntityStatisSkillHistory;
+import com.vis.entities.VisEntityTelegramPosition;
 import com.vis.entities.VisEntityViewedResume;
 import com.vis.entities.VisEntityVirtualAvoidedSkillsCounter;
 import com.vis.entities.VisEntityVirtualNotAllowedCompanyCounter;
@@ -47,6 +50,11 @@ public class VisBusinessCuriositiesCharts implements CcpBusiness {
 		notAllowedCompanies,
 		/** The skills the owners of the resumes exclude the most ({@code {skill: n}}). */
 		avoidedSkills,
+		/**
+		 * The skills the positions of Telegram asked for the most in the whole history ({@code {skill: n}}), rewritten by
+		 * each load of the positions; since 2026-12-04.
+		 */
+		requestedSkills,
 		/** The active resumes by area ({@code {resumeType: n}}). */
 		resumeTypes,
 		/** The views of resumes ever made by domain of the recruiter ({@code {domain: n}}). */
@@ -97,6 +105,9 @@ public class VisBusinessCuriositiesCharts implements CcpBusiness {
 		CcpJsonRepresentation notAllowedCompanies = JnGrouperChart.counters(Fields.notAllowedCompanies, VisEntityVirtualNotAllowedCompanyCounter.ENTITY, VisEntityResume.ENTITY, notAllowedCompaniesCombination);
 		CcpJsonRepresentation avoidedSkillsCombination = VisEntityVirtualAvoidedSkillsCounter.getCombination();
 		CcpJsonRepresentation avoidedSkills = JnGrouperChart.counters(Fields.avoidedSkills, VisEntityVirtualAvoidedSkillsCounter.ENTITY, VisEntityResume.ENTITY, avoidedSkillsCombination);
+		String telegramSource = VisEntityStatisSkillHistory.Sources.telegram.getValue();
+		CcpJsonRepresentation requestedSkillsCombination = CcpOtherConstants.EMPTY_JSON.put(VisEntityStatisSkillHistory.Fields.source, telegramSource);
+		CcpJsonRepresentation requestedSkills = JnGrouperChart.counters(Fields.requestedSkills, VisEntityStatisSkillHistory.ENTITY, VisEntityTelegramPosition.ENTITY, requestedSkillsCombination);
 		CcpJsonRepresentation resumeTypesCombination = VisEntityVirtualResumeTypeCounter.getCombination();
 		CcpJsonRepresentation resumeTypes = JnGrouperChart.counters(Fields.resumeTypes, VisEntityVirtualResumeTypeCounter.ENTITY, VisEntityResume.ENTITY, resumeTypesCombination);
 		CcpJsonRepresentation viewerDomainsCombination = VisEntityVirtualViewerDomainCounter.getCombination();
@@ -118,7 +129,7 @@ public class VisBusinessCuriositiesCharts implements CcpBusiness {
 		String totalParentId = JnEntityVirtualRecordsTotal.getParentId(resumeDetails.entityName);
 		CcpJsonRepresentation activeResumes = JnGrouperChart.sum(Fields.resumeSituation, Fields.active, totalDetails.entityName, resumeDetails.entityName, totalParentId, CcpEntityPhase.mainEntity);
 		CcpJsonRepresentation inactiveResumes = JnGrouperChart.sum(Fields.resumeSituation, Fields.inactive, totalDetails.entityName, resumeDetails.entityName, totalParentId, CcpEntityPhase.twinEntity);
-		List<CcpJsonRepresentation> charts = Arrays.asList(recruiterDomains, notAllowedCompanies, avoidedSkills, resumeTypes, viewerDomains, recruiterSources, regionScopes, hierarchyTickets, skillTickets, linkedinTickets, skillSuggestionStatuses, hierarchyAddStatuses, hierarchyRemoveStatuses, activeResumes, inactiveResumes);
+		List<CcpJsonRepresentation> charts = Arrays.asList(recruiterDomains, notAllowedCompanies, avoidedSkills, requestedSkills, resumeTypes, viewerDomains, recruiterSources, regionScopes, hierarchyTickets, skillTickets, linkedinTickets, skillSuggestionStatuses, hierarchyAddStatuses, hierarchyRemoveStatuses, activeResumes, inactiveResumes);
 		CcpJsonRepresentation output = JnGrouperChart.output(charts);
 		return output;
 	}
