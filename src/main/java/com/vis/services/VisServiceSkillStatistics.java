@@ -6,6 +6,7 @@ import com.vis.business.statistics.VisBusinessMonthsOfTheSkill;
 import com.vis.business.statistics.VisBusinessMonthsOfTheSkillInAllRegions;
 import com.vis.business.statistics.VisBusinessSkillsOfTheDictionary;
 import com.vis.business.statistics.VisBusinessSkillsOfTheMonth;
+import com.vis.business.statistics.VisBusinessTopSkillsOfTheHistory;
 import com.vis.business.telegram.VisBusinessTelegramGroups;
 
 /**
@@ -43,6 +44,17 @@ public enum VisServiceSkillStatistics implements JnService {
 
 		public Class<?> getJsonValidationClass() {
 			return VisBusinessMonthsOfTheSkillInAllRegions.Fields.class;
+		}
+	},
+	/** The skills named the most in the whole history: the skills the evolution of the skills shows when it opens. */
+	GetTopSkillsOfTheHistory{
+		public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
+			CcpJsonRepresentation response = VisBusinessTopSkillsOfTheHistory.INSTANCE.execute(json);
+			return response;
+		}
+
+		public Class<?> getJsonValidationClass() {
+			return VisBusinessTopSkillsOfTheHistory.Fields.class;
 		}
 	},
 	/** Every skill of the dictionary: the options of the autocomplete of the evolution of the skills. */
