@@ -22,10 +22,11 @@ public enum VisJobPostingPublishingTexts implements JnSystemMessage {
 	/**
 	 * To the candidates: the header, above the text (since 2026-11-27; until then below the text), with the link of the user
 	 * bot, where the candidate receives the job postings on the phone (since 2026-12-04; from 2026-12-01 the link of the tab
-	 * Posts of the job postings of the candidate, until then the link of the data of the candidate).
+	 * Posts of the job postings of the candidate, until then the link of the data of the candidate); since 2026-12-04 a
+	 * last line sends who has no Telegram to the tab Posts of the site.
 	 */
-	candidates("<b>Já pensou receber vagas no teu celular de imediato? Quer que enviemos o seu currículo a 2 mil rhs? Tudo grátis, só <a href=\"https://t.me/onias_site_user_prd_bot\">falar comigo</a></b>",
-			"<b>Have you ever thought of receiving job postings on your phone right away? Do you want us to send your resume to 2 thousand HR professionals? All free, just <a href=\"https://t.me/onias_site_user_prd_bot\">talk to me</a></b>"),
+	candidates("<b>Já pensou receber vagas no teu celular de imediato? Quer que enviemos o seu currículo a 2 mil rhs? Tudo grátis, só <a href=\"https://t.me/onias_site_user_prd_bot\">falar comigo</a>\nSe não tens telegram, veja as vagas aderentes ao teu perfil <a href=\"https://onias.site/meus-dados/vagas?tab=posts\">aqui</a></b>",
+			"<b>Have you ever thought of receiving job postings on your phone right away? Do you want us to send your resume to 2 thousand HR professionals? All free, just <a href=\"https://t.me/onias_site_user_prd_bot\">talk to me</a>\nIf you don't have Telegram, see the job postings that fit your profile <a href=\"https://onias.site/meus-dados/vagas?tab=posts\">here</a></b>"),
 	/** To the recruiters, when the job posting found resumes. */
 	recruitersWithTheResumes("<b>Recrutador, cadastre vagas e receba currículos exatamente aderentes à sua vaga.\nEsta vaga por exemplo encontrou {resumesCount} currículos (média CLT {avgClt}, média PJ {avgPj}, média de experiência {avgExperience} anos) <a href=\"{linkToShowResumes}\">Ver quais são estes currículos</a></b>",
 			"<b>Recruiter, register job postings and receive resumes that fit exactly your job posting.\nThis job posting, for example, found {resumesCount} resumes (average CLT {avgClt}, average contractor {avgPj}, average experience {avgExperience} years) <a href=\"{linkToShowResumes}\">See these resumes</a></b>"),
