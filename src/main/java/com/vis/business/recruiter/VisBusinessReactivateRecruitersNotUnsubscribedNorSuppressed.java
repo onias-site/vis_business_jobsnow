@@ -26,7 +26,8 @@ import com.vis.entities.VisEntityRecruiterUnsubscribed;
  * resumes (no view for too long, or a recipient who never viewed) get new chances.
  * <p>Each recruiter goes back by the delete on the twin, the same path of a view of a resume
  * ({@link VisBusinessReactivateRecruiterWhoViewed}): the decorators of the entity move the stored record and correct the
- * counter of the sources ({@code VisEntityVirtualRecruiterSourceCounter}). The domains of the reactivated recruiters are
+ * counters of the sources ({@code VisEntityVirtualRecruiterSourceCounter}) and of the domains
+ * ({@code VisEntityVirtualRecruiterDomainCounter}). The domains of the reactivated recruiters are
  * then added again to the groups of their initials ({@link VisRecruiterDomainGroups}), keeping the children already
  * there. Running it again changes nothing: the twin keeps only who must stay inactive.
  * <p>Input: optionally {@code recruiters}, the e-mails the run is restricted to (support and tests); every inactive

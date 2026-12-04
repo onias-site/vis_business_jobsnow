@@ -54,6 +54,9 @@ import com.vis.business.recruiter.VisBusinessInactivateSuppressedRecruiter;
 import com.vis.business.recruiter.VisBusinessLoadRecruitersFromHtmlFolder;
 import com.vis.business.recruiter.VisBusinessPrepareRecruiter;
 import com.vis.business.recruiter.VisRecruiterSourceCounts;
+import com.vis.business.recruiter.VisRecruiterDomainCounts;
+import com.vis.json.transformers.VisRecruiterDomainCounterCombinations;
+import com.vis.json.transformers.VisRecruiterDomainCounterKeys;
 import com.vis.business.recruiter.VisBusinessSaveRecruiterFromLoginAnswers;
 import com.vis.business.recruiter.VisRecruiterDomainGroups;
 import com.vis.json.fields.validation.VisJsonCommonsFields;
@@ -113,6 +116,10 @@ import com.vis.json.transformers.VisRecruiterSourceCounterKeys;
 // recrutadores" of the screen Curiosities (since 2026-11-17)
 @CcpEntityGrouperChildCounter(value = {VisEntityVirtualRecruiterSourceCounter.class}, counterKeyClass = VisRecruiterSourceCounterKeys.class, beforeDecoratorClass = JnGrouperChildCurrentCounterEntityBeforeWrite.class)
 @CcpEntityGrouperParentCombinations(parent = VisEntityVirtualRecruiterSourceCounter.class, value = VisRecruiterSourceCounterCombinations.class)
+// one group per domain of the e-mails counts how many active recruiters have it now, {"recruiters": n}; the
+// non-professional domains are all counted in the group "freelancer" (since 2026-12-04)
+@CcpEntityGrouperChildCounter(value = {VisEntityVirtualRecruiterDomainCounter.class}, counterKeyClass = VisRecruiterDomainCounterKeys.class, beforeDecoratorClass = JnGrouperChildCurrentCounterEntityBeforeWrite.class)
+@CcpEntityGrouperParentCombinations(parent = VisEntityVirtualRecruiterDomainCounter.class, value = VisRecruiterDomainCounterCombinations.class)
 public class VisEntityRecruiter implements CcpEntityConfigurator {
 	/** The single instance: the class keeps no state. */
 	public final static VisEntityRecruiter INSTANCE = new VisEntityRecruiter();
@@ -262,9 +269,12 @@ public class VisEntityRecruiter implements CcpEntityConfigurator {
 		List<CcpBulkItem> groups = domainGroups.getItemsToCreateGroups();
 		VisRecruiterSourceCounts sourceCounts = new VisRecruiterSourceCounts(recruiters);
 		List<CcpBulkItem> sourceCounter = sourceCounts.getItemsToCreateGroup();
+		VisRecruiterDomainCounts domainCounts = new VisRecruiterDomainCounts(recruiters);
+		List<CcpBulkItem> domainCounters = domainCounts.getItemsToCreateGroups();
 		List<CcpBulkItem> firstRecords = new ArrayList<>(legacyRecruiters);
 		firstRecords.addAll(groups);
 		firstRecords.addAll(sourceCounter);
+		firstRecords.addAll(domainCounters);
 		firstRecords.addAll(loginAnswersSubscription);
 		firstRecords.addAll(emailSuppressedSubscription);
 		return firstRecords;

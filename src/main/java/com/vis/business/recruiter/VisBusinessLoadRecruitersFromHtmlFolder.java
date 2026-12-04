@@ -222,6 +222,9 @@ public class VisBusinessLoadRecruitersFromHtmlFolder implements CcpBusiness {
 			// and around the one of @CcpEntityGrouperChildCounter: the new recruiters are counted by source here
 			VisRecruiterSourceCounts sourceCounts = new VisRecruiterSourceCounts(createdRecruiters);
 			sourceCounts.addToTheCounter();
+			// and by domain, "freelancer" for the non-professional ones
+			VisRecruiterDomainCounts domainCounts = new VisRecruiterDomainCounts(createdRecruiters);
+			domainCounts.addToTheCounters();
 			int batchCreatedCount = createdRecruiters.size();
 			createdCount += batchCreatedCount;
 		}
