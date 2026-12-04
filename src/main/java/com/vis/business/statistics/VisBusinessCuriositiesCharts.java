@@ -18,6 +18,7 @@ import com.vis.entities.VisEntitySkillPending;
 import com.vis.entities.VisEntityViewedResume;
 import com.vis.entities.VisEntityVirtualAvoidedSkillsCounter;
 import com.vis.entities.VisEntityVirtualNotAllowedCompanyCounter;
+import com.vis.entities.VisEntityVirtualRecruiterDomainRanking;
 import com.vis.entities.VisEntityVirtualRecruiterSourceCounter;
 import com.vis.entities.VisEntityVirtualResumeRegionScopeCounter;
 import com.vis.entities.VisEntityVirtualResumeTypeCounter;
@@ -37,6 +38,11 @@ public class VisBusinessCuriositiesCharts implements CcpBusiness {
 
 	/** The charts of vis and the slices named here. No input. */
 	public static enum Fields implements CcpJsonFieldName {
+		/**
+		 * The domains with the most active recruiters ({@code {domain: n, others: n}}, {@code freelancer} for the
+		 * non-professional ones), rewritten every hour by {@link VisBusinessRankTheRecruiterDomains}; since 2026-12-04.
+		 */
+		recruiterDomains,
 		/** The companies the owners of the resumes forbid the most ({@code {domain: n}}). */
 		notAllowedCompanies,
 		/** The skills the owners of the resumes exclude the most ({@code {skill: n}}). */
@@ -85,6 +91,8 @@ public class VisBusinessCuriositiesCharts implements CcpBusiness {
 	 * @return {@code {"charts": [...]}}
 	 */
 	public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
+		CcpJsonRepresentation recruiterDomainsCombination = VisEntityVirtualRecruiterDomainRanking.getCombination();
+		CcpJsonRepresentation recruiterDomains = JnGrouperChart.counters(Fields.recruiterDomains, VisEntityVirtualRecruiterDomainRanking.ENTITY, VisEntityRecruiter.ENTITY, recruiterDomainsCombination);
 		CcpJsonRepresentation notAllowedCompaniesCombination = VisEntityVirtualNotAllowedCompanyCounter.getCombination();
 		CcpJsonRepresentation notAllowedCompanies = JnGrouperChart.counters(Fields.notAllowedCompanies, VisEntityVirtualNotAllowedCompanyCounter.ENTITY, VisEntityResume.ENTITY, notAllowedCompaniesCombination);
 		CcpJsonRepresentation avoidedSkillsCombination = VisEntityVirtualAvoidedSkillsCounter.getCombination();
@@ -110,7 +118,7 @@ public class VisBusinessCuriositiesCharts implements CcpBusiness {
 		String totalParentId = JnEntityVirtualRecordsTotal.getParentId(resumeDetails.entityName);
 		CcpJsonRepresentation activeResumes = JnGrouperChart.sum(Fields.resumeSituation, Fields.active, totalDetails.entityName, resumeDetails.entityName, totalParentId, CcpEntityPhase.mainEntity);
 		CcpJsonRepresentation inactiveResumes = JnGrouperChart.sum(Fields.resumeSituation, Fields.inactive, totalDetails.entityName, resumeDetails.entityName, totalParentId, CcpEntityPhase.twinEntity);
-		List<CcpJsonRepresentation> charts = Arrays.asList(notAllowedCompanies, avoidedSkills, resumeTypes, viewerDomains, recruiterSources, regionScopes, hierarchyTickets, skillTickets, linkedinTickets, skillSuggestionStatuses, hierarchyAddStatuses, hierarchyRemoveStatuses, activeResumes, inactiveResumes);
+		List<CcpJsonRepresentation> charts = Arrays.asList(recruiterDomains, notAllowedCompanies, avoidedSkills, resumeTypes, viewerDomains, recruiterSources, regionScopes, hierarchyTickets, skillTickets, linkedinTickets, skillSuggestionStatuses, hierarchyAddStatuses, hierarchyRemoveStatuses, activeResumes, inactiveResumes);
 		CcpJsonRepresentation output = JnGrouperChart.output(charts);
 		return output;
 	}
