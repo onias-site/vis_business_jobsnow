@@ -139,6 +139,8 @@ for (String child : params['_source'].child) {
   String email = valueOf(child, 'email');
   if (email == null) { continue; }
   String id = unquoted(email);
+  // the resume whose claims are being suggested does not count in the averages of its own suggestion (since 2026-12-03)
+  if (params.filters.excludedResume != null && id == params.filters.excludedResume) { continue; }
   // the claims and the year the experience started (-1 when absent), for the averages of the reduce script
   state.resumes.put(id, [numberOf(child, 'clt'), numberOf(child, 'pj'), numberOf(child, 'experience')]);
 }

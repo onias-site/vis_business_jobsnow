@@ -122,6 +122,13 @@ public class VisBusinessResumesOfTheFilters implements CcpBusiness {
 		@CcpJsonFieldTypeString(minLength = 4, maxLength = 50, regexValidation = "^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,63}$")
 		recruiterDomain,
 
+		/**
+		 * The resume left out of the search, the SHA-1 of its e-mail (since 2026-12-03): the suggestion of the claims of a
+		 * resume does not average its own claims.
+		 */
+		@CcpJsonFieldTypeString(minLength = 1, maxLength = 41)
+		excludedResume,
+
 		/** The output: the ids of the resumes found (SHA-1 of the e-mail). */
 		ids,
 
@@ -139,6 +146,12 @@ public class VisBusinessResumesOfTheFilters implements CcpBusiness {
 		 * started; absent when none did.
 		 */
 		experienceAverage,
+
+		/** The output (since 2026-12-03): how many resumes found informed the CLT claim, the base of {@link #cltAverage}. */
+		cltResumes,
+
+		/** The output (since 2026-12-03): how many resumes found informed the PJ claim, the base of {@link #pjAverage}. */
+		pjResumes,
 	}
 
 	/** The fields of the search sent to Elasticsearch and of its answer. */
@@ -201,7 +214,9 @@ public class VisBusinessResumesOfTheFilters implements CcpBusiness {
 		CcpJsonRepresentation withCltAverage = value.containsAllFields(Fields.cltAverage) ? response.put(Fields.cltAverage, value.getAsDoubleNumber(Fields.cltAverage)) : response;
 		CcpJsonRepresentation withPjAverage = value.containsAllFields(Fields.pjAverage) ? withCltAverage.put(Fields.pjAverage, value.getAsDoubleNumber(Fields.pjAverage)) : withCltAverage;
 		CcpJsonRepresentation withExperienceAverage = value.containsAllFields(Fields.experienceAverage) ? withPjAverage.put(Fields.experienceAverage, value.getAsDoubleNumber(Fields.experienceAverage)) : withPjAverage;
-		return withExperienceAverage;
+		CcpJsonRepresentation withCltResumes = value.containsAllFields(Fields.cltResumes) ? withExperienceAverage.put(Fields.cltResumes, value.getAsIntegerNumber(Fields.cltResumes)) : withExperienceAverage;
+		CcpJsonRepresentation withPjResumes = value.containsAllFields(Fields.pjResumes) ? withCltResumes.put(Fields.pjResumes, value.getAsIntegerNumber(Fields.pjResumes)) : withCltResumes;
+		return withPjResumes;
 	}
 
 	/**
@@ -268,6 +283,7 @@ public class VisBusinessResumesOfTheFilters implements CcpBusiness {
 		filters = putRange(json, Fields.clt, filters);
 		filters = putRange(json, Fields.pj, filters);
 		filters = putRecruiterDomain(json, filters);
+		filters = putExcludedResume(json, filters);
 		filters = putLanguages(json, filters);
 		filters = putSkills(json, filters);
 		return filters;
@@ -348,6 +364,18 @@ public class VisBusinessResumesOfTheFilters implements CcpBusiness {
 		String lowerCaseDomain = domain.toLowerCase();
 		CcpJsonRepresentation withTheDomain = filters.put(Fields.recruiterDomain, lowerCaseDomain);
 		return withTheDomain;
+	}
+
+	private static CcpJsonRepresentation putExcludedResume(CcpJsonRepresentation json, CcpJsonRepresentation filters) {
+		boolean absent = false == json.containsAllFields(Fields.excludedResume);
+
+		if(absent) {
+			return filters;
+		}
+
+		String excludedResume = json.getAsString(Fields.excludedResume);
+		CcpJsonRepresentation withTheExcludedResume = filters.put(Fields.excludedResume, excludedResume);
+		return withTheExcludedResume;
 	}
 
 	private static CcpJsonRepresentation putLanguages(CcpJsonRepresentation json, CcpJsonRepresentation filters) {

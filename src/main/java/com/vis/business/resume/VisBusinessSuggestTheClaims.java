@@ -16,7 +16,11 @@ import com.ccp.json.validations.fields.annotations.type.CcpJsonFieldTypeNumberUn
 import com.ccp.json.validations.fields.annotations.type.CcpJsonFieldTypeString;
 import com.vis.business.job.posting.VisBusinessFindTheMostCoveredSkills;
 import com.vis.business.position.VisBusinessResumesOfTheFilters;
-import com.vis.business.resume.filter.VisBusinessCountTheResumesOfTheFilter;
+import com.ccp.hash.CcpHashAlgorithm;
+import com.ccp.decorators.CcpHashDecorator;
+import com.ccp.decorators.CcpStringDecorator;
+import com.jn.json.fields.validation.JnJsonCommonsFields;
+import com.vis.business.position.VisBusinessFiltersOfThePosition;
 import com.vis.json.fields.validation.VisJsonCommonsFields;
 import com.vis.json.fields.validation.VisJsonFieldsResumeFilter;
 import com.vis.json.transformers.VisSeniorityType;
@@ -35,7 +39,8 @@ import com.vis.json.transformers.VisSeniorityType;
  * </ol>
  * The searches go from every filter to the skills alone ({@link #ATTEMPTS}): the seniority and the regions are left out
  * one at a time, the regions first, until the claim of each kind has an average. A resume whose skills no resume has gets
- * no suggestion: the skills are the least the suggestion keeps. Each suggestion comes with the filters it kept.
+ * no suggestion: the skills are the least the suggestion keeps. The resume of the candidate never counts in its own
+ * averages. Each suggestion comes with how many resumes it averaged and the filters it kept.
  */
 public class VisBusinessSuggestTheClaims implements CcpBusiness {
 
@@ -53,6 +58,11 @@ public class VisBusinessSuggestTheClaims implements CcpBusiness {
 
 	/** The input and the output of this business, with the validation rules of the input. */
 	public static enum Fields implements CcpJsonFieldName {
+		/** The candidate logged in, whose resume is left out of the averages. */
+		@CcpJsonCopyFieldValidationsFrom(JnJsonCommonsFields.class)
+		@CcpJsonFieldValidatorRequired
+		email,
+
 		/** The area of the resume. */
 		@CcpJsonFieldValidatorRequired
 		@CcpJsonCopyFieldValidationsFrom(VisJsonCommonsFields.class)
@@ -81,11 +91,17 @@ public class VisBusinessSuggestTheClaims implements CcpBusiness {
 		/** The output: the filters the CLT suggestion kept. */
 		cltFilters,
 
+		/** The output: how many resumes informed the CLT claim averaged by the suggestion. */
+		cltResumes,
+
 		/** The output: the suggested PJ claim, the rounded average; absent when no similar profile informed it. */
 		pjSuggestion,
 
 		/** The output: the filters the PJ suggestion kept. */
 		pjFilters,
+
+		/** The output: how many resumes informed the PJ claim averaged by the suggestion. */
+		pjResumes,
 	}
 
 	public Class<?> getJsonValidationClass() {
@@ -107,6 +123,10 @@ public class VisBusinessSuggestTheClaims implements CcpBusiness {
 			return CcpOtherConstants.EMPTY_JSON;
 		}
 		Object resumeType = json.getAsObject(Fields.resumeType);
+		String email = json.getAsString(Fields.email);
+		CcpStringDecorator emailDecorator = new CcpStringDecorator(email);
+		CcpHashDecorator emailHash = emailDecorator.hash();
+		String excludedResume = emailHash.asString(CcpHashAlgorithm.SHA1);
 		CcpJsonRepresentation suggestions = CcpOtherConstants.EMPTY_JSON;
 		Set<String> searchedFilters = new LinkedHashSet<>();
 		for (List<VisSimilarProfileFilter> attempt : ATTEMPTS) {
@@ -131,9 +151,14 @@ public class VisBusinessSuggestTheClaims implements CcpBusiness {
 			if(alreadySearched) {
 				continue;
 			}
-			CcpJsonRepresentation count = VisBusinessCountTheResumesOfTheFilter.INSTANCE.execute(filters);
-			suggestions = putTheSuggestion(suggestions, count, VisBusinessResumesOfTheFilters.Fields.cltAverage, Fields.cltSuggestion, Fields.cltFilters, keptFilters);
-			suggestions = putTheSuggestion(suggestions, count, VisBusinessResumesOfTheFilters.Fields.pjAverage, Fields.pjSuggestion, Fields.pjFilters, keptFilters);
+			// the filters as the position keeps them, plus the resume of the candidate, left out of its own averages
+			CcpJsonRepresentation filtersOfThePosition = VisBusinessFiltersOfThePosition.INSTANCE.execute(filters);
+			CcpJsonRepresentation searchFilters = filtersOfThePosition.put(VisBusinessResumesOfTheFilters.Fields.excludedResume, excludedResume);
+			CcpJsonRepresentation count = VisBusinessResumesOfTheFilters.INSTANCE.execute(searchFilters);
+			suggestions = putTheSuggestion(suggestions, count, VisBusinessResumesOfTheFilters.Fields.cltAverage, VisBusinessResumesOfTheFilters.Fields.cltResumes,
+					Fields.cltSuggestion, Fields.cltResumes, Fields.cltFilters, keptFilters);
+			suggestions = putTheSuggestion(suggestions, count, VisBusinessResumesOfTheFilters.Fields.pjAverage, VisBusinessResumesOfTheFilters.Fields.pjResumes,
+					Fields.pjSuggestion, Fields.pjResumes, Fields.pjFilters, keptFilters);
 		}
 		return suggestions;
 	}
@@ -171,13 +196,15 @@ public class VisBusinessSuggestTheClaims implements CcpBusiness {
 	 * @param suggestions the suggestions so far
 	 * @param count the answer of the search
 	 * @param average the field of the average in the search
+	 * @param averageBase the field of how many resumes the average has, in the search
 	 * @param suggestion the field of the suggestion
+	 * @param suggestionBase the field of how many resumes the suggestion has
 	 * @param filtersField the field of the filters kept by the suggestion
 	 * @param keptFilters the filters of the search
 	 * @return the suggestions
 	 */
 	private static CcpJsonRepresentation putTheSuggestion(CcpJsonRepresentation suggestions, CcpJsonRepresentation count, CcpJsonFieldName average,
-			Fields suggestion, Fields filtersField, List<String> keptFilters) {
+			CcpJsonFieldName averageBase, Fields suggestion, Fields suggestionBase, Fields filtersField, List<String> keptFilters) {
 		boolean alreadySuggested = suggestions.containsAllFields(suggestion);
 		if(alreadySuggested) {
 			return suggestions;
@@ -188,8 +215,10 @@ public class VisBusinessSuggestTheClaims implements CcpBusiness {
 		}
 		Double averageValue = count.getAsDoubleNumber(average);
 		long rounded = Math.round(averageValue);
+		Integer resumes = count.getAsIntegerNumber(averageBase);
 		CcpJsonRepresentation suggestionsWithThisOne = suggestions
 				.put(suggestion, rounded)
+				.put(suggestionBase, resumes)
 				.put(filtersField, keptFilters);
 		return suggestionsWithThisOne;
 	}

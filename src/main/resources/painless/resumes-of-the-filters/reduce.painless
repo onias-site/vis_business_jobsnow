@@ -19,7 +19,8 @@ for (def values : resumes.values()) {
 Map result = new HashMap();
 result.put('ids', new ArrayList(resumes.keySet()));
 result.put('resumes', resumes.size());
-if (cltCount > 0) { result.put('cltAverage', cltTotal / cltCount); }
-if (pjCount > 0) { result.put('pjAverage', pjTotal / pjCount); }
+// how many resumes each average has (since 2026-12-03): the suggestion of the claims tells its base
+if (cltCount > 0) { result.put('cltAverage', cltTotal / cltCount); result.put('cltResumes', cltCount); }
+if (pjCount > 0) { result.put('pjAverage', pjTotal / pjCount); result.put('pjResumes', pjCount); }
 if (experienceCount > 0) { result.put('experienceAverage', experienceTotal / experienceCount); }
 return result;
