@@ -61,6 +61,19 @@ public class VisBusinessFindTheMostCoveredSkills implements CcpBusiness {
 	 * @return the skills, in the order asked; none when no resume has any
 	 */
 	public static List<String> getMostCoveredSkills(List<String> requestedSkills) {
+		List<String> possibleSkills = getMostCoveredSkills(requestedSkills, Set.of());
+		return possibleSkills;
+	}
+
+	/**
+	 * The largest set of the skills that some active resume has, directly or indirectly, leaving some resumes out (since
+	 * 2026-12-04: the suggestion of the claims leaves out the resume of the candidate, who has every skill of its own
+	 * and would make the set the whole resume, which no other resume has).
+	 * @param requestedSkills the skills, which give the order of the answer
+	 * @param excludedResumes the ids of the resumes that do not count
+	 * @return the skills, in the order asked; none when no other resume has any
+	 */
+	public static List<String> getMostCoveredSkills(List<String> requestedSkills, Set<String> excludedResumes) {
 		Map<String, String> skillByParentId = new LinkedHashMap<>();
 		for (String requestedSkill : requestedSkills) {
 			CcpJsonRepresentation combination = CcpOtherConstants.EMPTY_JSON.put(VisEntityVirtualSkillGrouper.Fields.skill, requestedSkill);
@@ -78,6 +91,8 @@ public class VisBusinessFindTheMostCoveredSkills implements CcpBusiness {
 		Set<String> parentIds = skillByParentId.keySet();
 		Map<String, List<String>> resumesByParentId = JnGroupers.getChildrenOfGroups(parentName, childName, parentIds);
 		Map<String, Set<String>> skillsByResume = getSkillsByResume(skillByParentId, resumesByParentId);
+		Set<String> countedResumes = skillsByResume.keySet();
+		countedResumes.removeAll(excludedResumes);
 		List<String> possibleSkills = getMostCoveredSkills(skillsByResume, requestedSkills);
 		return possibleSkills;
 	}

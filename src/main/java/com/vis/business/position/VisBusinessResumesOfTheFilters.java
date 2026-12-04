@@ -88,8 +88,11 @@ public class VisBusinessResumesOfTheFilters implements CcpBusiness {
 		@CcpJsonFieldTypeString(allowedValuesEnum = VisSeniorityType.class)
 		seniority,
 
-		/** The required skills of the position (names of skills). */
-		@CcpJsonFieldValidatorArray(maxSize = 100)
+		/**
+		 * The required skills of the position (names of skills); up to 300 since 2026-12-04, as many as a resume has (the
+		 * suggestion of the claims searches the skills of the resume that some other resume has).
+		 */
+		@CcpJsonFieldValidatorArray(maxSize = 300)
 		@CcpJsonFieldTypeString(minLength = 1, maxLength = 100)
 		skill,
 

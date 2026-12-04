@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import com.vis.entities.VisEntityResume;
 
 import com.ccp.business.CcpBusiness;
 import com.ccp.constants.CcpOtherConstants;
@@ -171,7 +172,13 @@ public class VisBusinessSuggestTheClaims implements CcpBusiness {
 	 */
 	static CcpJsonRepresentation getSimilarProfile(CcpJsonRepresentation json) {
 		List<String> skills = json.getAsStringList(Fields.skill);
-		List<String> possibleSkills = VisBusinessFindTheMostCoveredSkills.getMostCoveredSkills(skills);
+		// the resume of the candidate has every skill of its own: counted, it would make the set the whole resume
+		String email = json.getAsString(Fields.email);
+		CcpJsonRepresentation resumeKey = CcpOtherConstants.EMPTY_JSON.put(Fields.email, email);
+		CcpJsonRepresentation handledResumeKey = VisEntityResume.ENTITY.getJsonWithHandledPrimaryKey(resumeKey);
+		String resumeId = VisEntityResume.ENTITY.calculateId(handledResumeKey);
+		Set<String> excludedResumes = Set.of(resumeId);
+		List<String> possibleSkills = VisBusinessFindTheMostCoveredSkills.getMostCoveredSkills(skills, excludedResumes);
 		List<Object> ddds = json.getAsObjectList(Fields.ddd);
 		CcpJsonRepresentation similarProfile = CcpOtherConstants.EMPTY_JSON
 				.put(Fields.skill, possibleSkills)
