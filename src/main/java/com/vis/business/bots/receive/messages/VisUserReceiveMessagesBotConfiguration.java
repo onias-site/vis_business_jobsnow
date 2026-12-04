@@ -14,11 +14,12 @@ import com.vis.business.bots.VisCommandNamesInPortuguese;
 import com.vis.business.bots.VisUserBotCommands;
 
 /**
- * Configuration of {@code /receiveMessages <email>} in the user bot (since 2026-11-12): the first step asks the login
- * token of the e-mail ({@link VisUserReceiveMessagesAskToken}), or ends the command when the e-mail is already registered
- * with this chat; the second checks it and saves the chat of the e-mail in {@code jn_instant_messenger_user}
- * ({@link VisUserReceiveMessagesCheckToken}), or waits for another token while the chat has attempts. Seeded by
- * {@code VisEntityLoginTokenAttempts}.
+ * Configuration of {@code /receiveMessages} ({@code /receberVagasAderentesAoMeuPerfil} since 2026-12-03) in the user bot: the first step asks
+ * the e-mail ({@link VisUserReceiveMessagesAskEmail}); the second receives it and, when the user has a password and an
+ * active resume, asks the login token ({@link VisUserReceiveMessagesCheckEmail}), the flow of the step answering each
+ * missing record with its text; the third checks the token and saves the chat of the e-mail in
+ * {@code jn_instant_messenger_user} ({@link VisUserReceiveMessagesCheckToken}), or waits for another token while the chat
+ * has attempts. Until 2026-12-03 the e-mail was a parameter of the command. Seeded by {@code VisEntityLoginTokenAttempts}.
  */
 public final class VisUserReceiveMessagesBotConfiguration {
 
@@ -30,57 +31,97 @@ public final class VisUserReceiveMessagesBotConfiguration {
 	 */
 	public static List<CcpBulkItem> getSeeds() {
 		String commandName = VisUserBotCommands.receiveMessages.name();
+		String emailStep = VisUserReceiveMessagesSteps.receiveMessagesEmail.name();
 		String tokenStep = VisUserReceiveMessagesSteps.receiveMessagesToken.name();
 		CcpJsonRepresentation[] botReply = JnEntityBotCommandStep.getBotReplyInEveryLanguage();
 
-		// a blocked chat, an invalid e-mail or an e-mail already registered with this chat end the session with that notice
+		// a blocked chat ends the session with that notice
 		int blocked = VisUserReceiveMessagesStatus.blocked.asNumber();
+		CcpJsonRepresentation blockedFlow = JnEntityBotCommandStep.getStepFlow(blocked, "", botReply);
+		CcpJsonRepresentation askEmailStep = JnEntityBotCommandStep.getBotCommandStep(commandName, VisUserReceiveMessagesAskEmail.class, emailStep, blockedFlow);
+
+		// an invalid e-mail is asked again; one already registered with this chat ends the session; the records missing in
+		// the read of the e-mail end it with the text of the flow
 		int invalidEmail = VisUserReceiveMessagesStatus.invalidEmail.asNumber();
 		int alreadyRegistered = VisUserReceiveMessagesStatus.alreadyRegistered.asNumber();
-		CcpJsonRepresentation blockedFlow = JnEntityBotCommandStep.getStepFlow(blocked, "", botReply);
-		CcpJsonRepresentation invalidEmailFlow = JnEntityBotCommandStep.getStepFlow(invalidEmail, "", botReply);
+		CcpJsonRepresentation invalidEmailFlow = JnEntityBotCommandStep.getStepFlow(invalidEmail, emailStep, botReply);
 		CcpJsonRepresentation alreadyRegisteredFlow = JnEntityBotCommandStep.getStepFlow(alreadyRegistered, "", botReply);
-		CcpJsonRepresentation askTokenStep = JnEntityBotCommandStep.getBotCommandStep(commandName, VisUserReceiveMessagesAskToken.class, tokenStep, blockedFlow, invalidEmailFlow, alreadyRegisteredFlow);
+		CcpJsonRepresentation passwordNotFoundFlow = getFlowWithText(VisUserReceiveMessagesStatus.passwordNotFound
+				, "Primeiro cadastre o seu usuário e depois cadastre o seu currículo, é mais rápido e simples do que você imagina"
+				, "First register your user and then register your resume, it is faster and simpler than you imagine"
+				, "Primero registre su usuario y luego registre su currículum, es más rápido y sencillo de lo que imagina");
+		CcpJsonRepresentation inactiveResumeFlow = getFlowWithText(VisUserReceiveMessagesStatus.inactiveResume
+				, "Reative o seu currículo para poder receber nossas vagas"
+				, "Reactivate your resume to receive our job postings"
+				, "Reactive su currículum para poder recibir nuestras vacantes");
+		CcpJsonRepresentation resumeNotFoundFlow = getFlowWithText(VisUserReceiveMessagesStatus.resumeNotFound
+				, "Cadastre o seu currículo, é mais rápido e simples do que você imagina"
+				, "Register your resume, it is faster and simpler than you imagine"
+				, "Registre su currículum, es más rápido y sencillo de lo que imagina");
+		CcpJsonRepresentation checkEmailStep = JnEntityBotCommandStep.getBotCommandStep(emailStep, VisUserReceiveMessagesCheckEmail.class, tokenStep
+				, invalidEmailFlow, alreadyRegisteredFlow, passwordNotFoundFlow, inactiveResumeFlow, resumeNotFoundFlow);
 
 		// a wrong token waits for another one; at the limit, or without resume, the session ends
 		int wrongToken = VisUserReceiveMessagesStatus.wrongToken.asNumber();
 		int resumeNotFound = VisUserReceiveMessagesStatus.resumeNotFound.asNumber();
 		CcpJsonRepresentation wrongTokenFlow = JnEntityBotCommandStep.getStepFlow(wrongToken, tokenStep, botReply);
-		CcpJsonRepresentation resumeNotFoundFlow = JnEntityBotCommandStep.getStepFlow(resumeNotFound, "", botReply);
-		CcpJsonRepresentation checkTokenStep = JnEntityBotCommandStep.getBotCommandStep(tokenStep, VisUserReceiveMessagesCheckToken.class, "", wrongTokenFlow, blockedFlow, resumeNotFoundFlow);
+		CcpJsonRepresentation tokenResumeNotFoundFlow = JnEntityBotCommandStep.getStepFlow(resumeNotFound, "", botReply);
+		CcpJsonRepresentation checkTokenStep = JnEntityBotCommandStep.getBotCommandStep(tokenStep, VisUserReceiveMessagesCheckToken.class, "", wrongTokenFlow, blockedFlow, tokenResumeNotFoundFlow);
 
-		List<CcpJsonRepresentation> endMessages = JnEntityBotCommandStepEndMessage.getBotReplyEndMessages(commandName, tokenStep);
+		List<CcpJsonRepresentation> endMessages = JnEntityBotCommandStepEndMessage.getBotReplyEndMessages(commandName, emailStep, tokenStep);
 		String email = "{" + JnJsonCommonsFields.email + "}";
 		String remainingAttempts = "{" + VisUserReceiveMessagesConversation.Fields.remainingAttempts + "}";
 		JnBotConfigurationSeeds seeds = new JnBotConfigurationSeeds(JnMessageType.JnBotType.user)
-				.command(commandName, JnJsonCommonsFields.email)
+				.command(commandName)
 				.portugueseNames(VisCommandNamesInPortuguese.receiveMessages)
-				.steps(askTokenStep, checkTokenStep)
+				.steps(askEmailStep, checkEmailStep, checkTokenStep)
 				.endMessages(endMessages)
-				.commandExplanation(commandName, JnLanguage.portuguese, "Passa a enviar por aqui as mensagens sobre o currículo do e-mail informado, depois de você digitar o token de login que enviamos a esse e-mail. Uso: /receiveMessages seu@email.com")
-				.commandExplanation(commandName, JnLanguage.english, "Starts sending here the messages about the resume of the e-mail informed, after you type the login token we sent to that e-mail. Usage: /receiveMessages your@email.com")
+				.commandExplanation(commandName, JnLanguage.portuguese, "Passa a enviar por aqui as vagas compatíveis com o seu currículo e as mensagens sobre ele. O bot pede o seu e-mail e depois o token de login que enviamos a esse e-mail. Uso: /receberVagasAderentesAoMeuPerfil")
+				.commandExplanation(commandName, JnLanguage.english, "Starts sending here the job postings compatible with your resume and the messages about it. The bot asks your e-mail and then the login token we sent to that e-mail. Usage: /receiveMessages")
+				.systemMessage(VisUserReceiveMessagesMessages.askEmail
+						, "Digite seu e-mail"
+						, "Type your e-mail")
+				// the success of the checks of the e-mail (since 2026-12-03): the job postings already found for the resume
+				// are on the site; the token only lets the next ones come here
 				.systemMessage(VisUserReceiveMessagesMessages.askToken
-						, "Digite o token de login que enviamos ao e-mail " + email + " \nCaso tenha esquecido ou não saiba onde está o token, execute o comando \n/reenviarTokenDeLogin " + email
-						, "Type the login token we sent to the e-mail " + email + " \nIf you forgot it or do not know where the token is, run the command \n/resendLoginToken " + email)
+						, "Tudo certo! Encontramos o seu usuário e o seu currículo ativo. Veja as vagas aderentes ao seu perfil que já encontramos em https://onias.site/meus-dados/vagas?tab=posts \n\nPara receber as próximas vagas por aqui, digite o token de login que enviamos ao e-mail " + email + " \nCaso tenha esquecido ou não saiba onde está o token, execute o comando \n/reenviarTokenDeLogin " + email
+						, "All set! We found your user and your active resume. See the job postings matching your profile that we already found at https://onias.site/meus-dados/vagas?tab=posts \n\nTo receive the next job postings here, type the login token we sent to the e-mail " + email + " \nIf you forgot it or do not know where the token is, run the command \n/resendLoginToken " + email)
 				.systemMessage(VisUserReceiveMessagesMessages.invalidEmail
-						, "O e-mail '" + email + "' informado é inválido. Uso: /receiveMessages seu@email.com"
-						, "The e-mail '" + email + "' is invalid. Usage: /receiveMessages your@email.com")
+						, "O e-mail '" + email + "' informado é inválido. Digite um e-mail válido"
+						, "The e-mail '" + email + "' is invalid. Type a valid e-mail")
 				.systemMessage(VisUserReceiveMessagesMessages.wrongToken
-						, "O token informado está errado. Restam " + remainingAttempts + " tentativa(s). Se você não recebeu ou perdeu o token original, use o comando /resendLoginToken " + email
+						, "O token informado está errado. Restam " + remainingAttempts + " tentativa(s). Se você não recebeu ou perdeu o token original, use o comando /reenviarTokenDeLogin " + email
 						, "The token is wrong. You have " + remainingAttempts + " attempt(s) left. If you did not receive or lost the original token, use the command /resendLoginToken " + email)
 				.systemMessage(VisUserReceiveMessagesMessages.blocked
-						, "Você excedeu o número de tentativas e está bloqueado: não poderá mais usar o comando /receiveMessages por este bot."
+						, "Você excedeu o número de tentativas e está bloqueado: não poderá mais usar o comando /receberVagasAderentesAoMeuPerfil por este bot."
 						, "You exceeded the number of attempts and are blocked: you can no longer use the command /receiveMessages through this bot.")
 				.systemMessage(VisUserReceiveMessagesMessages.resumeNotFound
-						, "Não encontramos currículo cadastrado para o e-mail " + email + ". Cadastre o seu currículo no Onias.Site e depois use de novo o comando /receiveMessages " + email
-						, "We found no resume registered for the e-mail " + email + ". Register your resume on Onias.Site and then use the command /receiveMessages " + email + " again")
+						, "Cadastre o seu currículo, é mais rápido e simples do que você imagina"
+						, "Register your resume, it is faster and simpler than you imagine")
 				.systemMessage(VisUserReceiveMessagesMessages.chatSaved
-						, "Pronto! A partir de agora você receberá por aqui as mensagens do Onias.Site sobre o seu currículo."
-						, "Done! From now on you will receive here the messages of Onias.Site about your resume.")
+						, "Pronto! A partir de agora você receberá por aqui as vagas compatíveis com o seu currículo e as mensagens do Onias.Site sobre ele."
+						, "Done! From now on you will receive here the job postings compatible with your resume and the messages of Onias.Site about it.")
 				.systemMessage(VisUserReceiveMessagesMessages.alreadyRegistered
-						, "O e-mail " + email + " já está cadastrado para receber por aqui as mensagens do Onias.Site sobre o seu currículo. Não é preciso fazer mais nada."
-						, "The e-mail " + email + " is already registered to receive here the messages of Onias.Site about your resume. There is nothing else to do.");
+						, "O e-mail " + email + " já está cadastrado para receber por aqui as vagas e as mensagens do Onias.Site sobre o seu currículo. Não é preciso fazer mais nada."
+						, "The e-mail " + email + " is already registered to receive here the job postings and the messages of Onias.Site about your resume. There is nothing else to do.");
 		List<CcpBulkItem> bulkItems = seeds.getBulkItems();
 		return bulkItems;
+	}
+
+	/**
+	 * The flow of a status that ends the session with a fixed text, in Portuguese, English and Spanish.
+	 * @param status the status of the diversion
+	 * @param portuguese the text in Portuguese
+	 * @param english the text in English
+	 * @param spanish the text in Spanish
+	 * @return the flow
+	 */
+	private static CcpJsonRepresentation getFlowWithText(VisUserReceiveMessagesStatus status, String portuguese, String english, String spanish) {
+		int statusNumber = status.asNumber();
+		CcpJsonRepresentation portugueseMessage = JnEntityBotCommandStep.getStepFlowMessage(JnLanguage.portuguese, portuguese);
+		CcpJsonRepresentation englishMessage = JnEntityBotCommandStep.getStepFlowMessage(JnLanguage.english, english);
+		CcpJsonRepresentation spanishMessage = JnEntityBotCommandStep.getStepFlowMessage(JnLanguage.spanish, spanish);
+		CcpJsonRepresentation flow = JnEntityBotCommandStep.getStepFlow(statusNumber, "", portugueseMessage, englishMessage, spanishMessage);
+		return flow;
 	}
 }

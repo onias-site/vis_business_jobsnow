@@ -16,6 +16,10 @@ public enum VisUserReceiveMessagesStatus implements CcpProcessStatus {
 	blocked(403),
 	/** Status 404: the e-mail has no resume, active or inactive. */
 	resumeNotFound(404),
+	/** Status 401 (since 2026-12-03): the e-mail typed has no password ({@code js_login_password}): the user registers first. */
+	passwordNotFound(401),
+	/** Status 301 (since 2026-12-03): the resume of the e-mail is inactive ({@code vis_inactive_resume}). */
+	inactiveResume(301),
 	/** Status 409: the e-mail is already registered with this chat in {@code jn_instant_messenger_user} (since 2026-11-13). */
 	alreadyRegistered(409),
 	;

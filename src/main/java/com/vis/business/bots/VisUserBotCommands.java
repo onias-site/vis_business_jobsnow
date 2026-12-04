@@ -6,7 +6,7 @@ package com.vis.business.bots;
  */
 public enum VisUserBotCommands {
 	/**
-	 * {@code /receiveMessages <email>}: after the login token of the e-mail, the chat goes to the resume of the e-mail,
+	 * {@code /receiveMessages} ({@code /receberVagasAderentesAoMeuPerfil}): asks the e-mail and, after the login token of the e-mail, the chat goes to the e-mail,
 	 * and the messages about the resume reach the user here.
 	 */
 	receiveMessages,

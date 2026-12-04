@@ -7,7 +7,9 @@ import com.jn.messages.JnSystemMessage;
  * {@code {email}} and, in {@code wrongToken}, {@code {remainingAttempts}}.
  */
 public enum VisUserReceiveMessagesMessages implements JnSystemMessage {
-	/** Asks the token e-mailed to the user. */
+	/** Asks the e-mail of the user (since 2026-12-03, when the e-mail stopped being a parameter of the command). */
+	askEmail,
+	/** The e-mail passed the checks: points to the job postings already found on the site and asks the token e-mailed to the user. */
 	askToken,
 	/** The e-mail of the command is invalid. */
 	invalidEmail,
