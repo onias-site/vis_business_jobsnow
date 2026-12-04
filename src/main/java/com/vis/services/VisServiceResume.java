@@ -17,6 +17,7 @@ import com.jn.services.JnService;
 import com.jn.utils.JnLanguage;
 import com.vis.business.bots.linkedin.VisSupportVerifyLinkedinConfirmInvalid;
 import com.jn.utils.JnDeleteKeysFromCache;
+import com.vis.business.resume.VisBusinessSuggestTheClaims;
 import com.vis.business.resume.VisBusinessChangeResumeStatusOncePerDay;
 import com.vis.business.resume.VisBusinessDeleteResumeAndSpendTheDay;
 import com.vis.business.resume.VisBusinessRefuseResumeNotFound;
@@ -344,6 +345,29 @@ public enum VisServiceResume implements JnService {
 		 */
 		public Class<?> getJsonValidationClass() {
 			return VisBusinessRegisterInterestInThePosition.Fields.class;
+		}
+	},
+	/**
+	 * The suggestion of the CLT and PJ claims of the resume being filled (links "Sugerir pretensão" of the screen
+	 * {@code meus-dados/sobre-mim}, since 2026-12-03): the average claims of the profiles similar to it.
+	 */
+	SuggestClaims{
+		/**
+		 * Suggests the claims.
+		 * @param json the area, the ddds, the years of experience and the skills of the resume being filled
+		 * @return the suggestions and the filters each one kept
+		 */
+		public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
+			CcpJsonRepresentation response = VisBusinessSuggestTheClaims.INSTANCE.execute(json);
+			return response;
+		}
+
+		/**
+		 * Validates the input with the fields of the business.
+		 * @return the validation class
+		 */
+		public Class<?> getJsonValidationClass() {
+			return VisBusinessSuggestTheClaims.Fields.class;
 		}
 	},
 	;

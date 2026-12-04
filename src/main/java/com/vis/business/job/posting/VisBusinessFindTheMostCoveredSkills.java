@@ -45,6 +45,22 @@ public class VisBusinessFindTheMostCoveredSkills implements CcpBusiness {
 	 */
 	public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
 		List<String> requestedSkills = json.getAsStringList(VisBusinessFindTheSkillsOfTheJobPosting.Fields.requestedSkills);
+		List<String> possibleSkills = getMostCoveredSkills(requestedSkills);
+		// the required skills are also stored in the record (since 2026-12-02): the tab of the job postings of a resume
+		// checks them against the skills of the resume
+		CcpJsonRepresentation jsonWithThePossibleSkills = json
+				.put(Fields.possibleSkills, possibleSkills)
+				.put(VisEntityJobPosting.Fields.requiredSkills, possibleSkills);
+		return jsonWithThePossibleSkills;
+	}
+
+	/**
+	 * The largest set of the skills that some active resume has, directly or indirectly (also used, since 2026-12-03, by
+	 * the suggestion of the claims of a resume, {@code VisBusinessSuggestTheClaims}).
+	 * @param requestedSkills the skills, which give the order of the answer
+	 * @return the skills, in the order asked; none when no resume has any
+	 */
+	public static List<String> getMostCoveredSkills(List<String> requestedSkills) {
 		Map<String, String> skillByParentId = new LinkedHashMap<>();
 		for (String requestedSkill : requestedSkills) {
 			CcpJsonRepresentation combination = CcpOtherConstants.EMPTY_JSON.put(VisEntityVirtualSkillGrouper.Fields.skill, requestedSkill);
@@ -54,7 +70,7 @@ public class VisBusinessFindTheMostCoveredSkills implements CcpBusiness {
 		boolean noSkill = skillByParentId.isEmpty();
 
 		if(noSkill) {
-			return json.put(Fields.possibleSkills, List.of());
+			return List.of();
 		}
 
 		String parentName = VisEntityVirtualSkillGrouper.ENTITY.getEntityMetaData().entityName;
@@ -63,12 +79,7 @@ public class VisBusinessFindTheMostCoveredSkills implements CcpBusiness {
 		Map<String, List<String>> resumesByParentId = JnGroupers.getChildrenOfGroups(parentName, childName, parentIds);
 		Map<String, Set<String>> skillsByResume = getSkillsByResume(skillByParentId, resumesByParentId);
 		List<String> possibleSkills = getMostCoveredSkills(skillsByResume, requestedSkills);
-		// the required skills are also stored in the record (since 2026-12-02): the tab of the job postings of a resume
-		// checks them against the skills of the resume
-		CcpJsonRepresentation jsonWithThePossibleSkills = json
-				.put(Fields.possibleSkills, possibleSkills)
-				.put(VisEntityJobPosting.Fields.requiredSkills, possibleSkills);
-		return jsonWithThePossibleSkills;
+		return possibleSkills;
 	}
 
 	/**

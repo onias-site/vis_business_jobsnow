@@ -98,6 +98,20 @@ public class VisBusinessSaveTheResumeFilterOfTheJobPosting implements CcpBusines
 	 * @return the filters
 	 */
 	private static CcpJsonRepresentation getFilters(List<String> possibleSkills) {
+		List<CcpJsonRepresentation> requiredSkills = getRequiredSkills(possibleSkills);
+		CcpJsonRepresentation filters = CcpOtherConstants.EMPTY_JSON
+				.put(VisJsonFieldsResumeFilter.resumeType, TECHNOLOGY)
+				.put(VisJsonFieldsResumeFilter.skill, requiredSkills);
+		return filters;
+	}
+
+	/**
+	 * The skills as the filters of the search of resumes require them (category {@code skillsFromText}, as the screen sends
+	 * the skills of the text); also used, since 2026-12-03, by the suggestion of the claims of a resume.
+	 * @param possibleSkills the names of the skills
+	 * @return the skills of the filter
+	 */
+	public static List<CcpJsonRepresentation> getRequiredSkills(List<String> possibleSkills) {
 		String category = VisPositionSkillCategories.skillsFromText.name();
 		String type = VisPositionSkillTypes.skillsFromResume.name();
 		List<CcpJsonRepresentation> requiredSkills = new ArrayList<>();
@@ -109,10 +123,7 @@ public class VisBusinessSaveTheResumeFilterOfTheJobPosting implements CcpBusines
 					.put(VisJsonFieldsPositionSkills.category, category);
 			requiredSkills.add(requiredSkill);
 		}
-		CcpJsonRepresentation filters = CcpOtherConstants.EMPTY_JSON
-				.put(VisJsonFieldsResumeFilter.resumeType, TECHNOLOGY)
-				.put(VisJsonFieldsResumeFilter.skill, requiredSkills);
-		return filters;
+		return requiredSkills;
 	}
 
 	/**

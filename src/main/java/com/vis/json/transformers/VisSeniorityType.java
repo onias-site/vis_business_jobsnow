@@ -43,6 +43,21 @@ public enum VisSeniorityType {
 		return seniorities;
 	}
 
+	/**
+	 * Whether the years of experience fall in the range of this seniority (the upper bound is exclusive).
+	 * @param years the years of experience
+	 * @return true when they fall in the range
+	 */
+	public boolean containsYears(int years) {
+		if(years < this.min) {
+			return false;
+		}
+		if(years >= this.max) {
+			return false;
+		}
+		return true;
+	}
+
 	public boolean matches(CcpJsonFieldName field, CcpJsonRepresentation json) {
 		Integer number = json.getAsIntegerNumber(field);
 		if(number < this.min) {
