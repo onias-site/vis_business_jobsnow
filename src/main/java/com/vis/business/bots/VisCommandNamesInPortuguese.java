@@ -22,5 +22,9 @@ public enum VisCommandNamesInPortuguese implements CcpJsonFieldName{
 	deleteRecruiter { public String getValue() { return "excluirRh"; } },
 	/** {@code /receberVagasAderentesAoMeuPerfil} (until 2026-12-03 {@code /receberMensagens}), of the user bot ({@link VisUserBotCommands}). */
 	receiveMessages { public String getValue() { return "receberVagasAderentesAoMeuPerfil"; } },
+	/** {@code /salvarHabilidade}. */
+	saveSkill { public String getValue() { return "salvarHabilidade"; } },
+	/** {@code /alterarHierarquiaDeHabilidades}. */
+	changeSkillHierarchy { public String getValue() { return "alterarHierarquiaDeHabilidades"; } },
 	;
 }

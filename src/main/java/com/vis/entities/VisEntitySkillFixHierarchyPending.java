@@ -1,5 +1,6 @@
 package com.vis.entities;
 
+import com.vis.business.bots.skill.parent.VisSupportChangeSkillHierarchyBotConfiguration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -242,6 +243,9 @@ public class VisEntitySkillFixHierarchyPending implements CcpEntityConfigurator 
 		// the command of the support bot that reviews these requests: since 2026-10-15 vis seeds it, and not jb
 		List<CcpBulkItem> reviewCommandItems = VisSupportSkillFixHierarchyBotConfiguration.getSeeds();
 		firstRecords.addAll(reviewCommandItems);
+		// its version in which the operator provides the implicit knowledge and the skills, without a request (since 2026-12-04)
+		List<CcpBulkItem> changeHierarchyCommandItems = VisSupportChangeSkillHierarchyBotConfiguration.getSeeds();
+		firstRecords.addAll(changeHierarchyCommandItems);
 		return firstRecords;
 	}
 

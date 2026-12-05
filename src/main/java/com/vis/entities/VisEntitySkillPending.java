@@ -53,6 +53,7 @@ import com.jn.json.fields.validation.JnJsonInstantMessengerFields;
 import com.jn.utils.JnLanguage;
 import com.vis.business.bots.skill.suggestion.VisSupportSkillSuggestionBotConfiguration;
 import com.vis.business.skill.VisBusinessSkillSuggestionApply;
+import com.vis.business.bots.skill.save.VisSupportSaveSkillBotConfiguration;
 import com.vis.business.skill.VisBusinessSkillSuggestionShareApproval;
 import com.vis.business.skill.VisBusinessSkillSuggestionShareRejection;
 import com.vis.json.fields.validation.VisJsonCommonsFields;
@@ -199,6 +200,9 @@ public class VisEntitySkillPending implements CcpEntityConfigurator {
 		// the command of the support bot that reviews these suggestions: since 2026-10-15 vis seeds it, and not jb
 		List<CcpBulkItem> reviewCommandItems = VisSupportSkillSuggestionBotConfiguration.getSeeds();
 		firstRecords.addAll(reviewCommandItems);
+		// its version in which the operator provides the skill and the synonyms, without a suggestion (since 2026-12-04)
+		List<CcpBulkItem> saveSkillCommandItems = VisSupportSaveSkillBotConfiguration.getSeeds();
+		firstRecords.addAll(saveSkillCommandItems);
 		// the user ignored by the support (jn) discards the pending requests of vis, through the messaging
 		List<CcpBulkItem> ignoredUserSubscription = JnEntityWriteEventSubscribers.getSeeds(JnEntityCommandNotAllowedToUser.ENTITY, CcpEntityDecoratorOperationType.save, VisBusinessDiscardPendingRequestsOfIgnoredUser.class);
 		firstRecords.addAll(ignoredUserSubscription);

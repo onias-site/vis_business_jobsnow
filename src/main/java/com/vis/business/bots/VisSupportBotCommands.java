@@ -21,5 +21,9 @@ public enum VisSupportBotCommands {
 	saveJobPosting,
 	/** Deletes a recruiter from {@code vis_recruiter} and its twin and records them as unsubscribed, by the e-mail (since 2026-11-30). */
 	deleteRecruiter,
+	/** Saves a skill in {@code vis_skill}, with its synonyms, without the suggestion of a user: the version of {@link #reviewSkillSuggestion} in which the operator provides the data (since 2026-12-04). */
+	saveSkill,
+	/** Associates or dissociates skills with an implicit knowledge, without the request of a user: the version of {@link #fixSkillHierarchy} in which the operator provides the data (since 2026-12-04). */
+	changeSkillHierarchy,
 	;
 }
