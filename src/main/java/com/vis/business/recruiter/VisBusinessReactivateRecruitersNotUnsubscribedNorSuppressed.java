@@ -21,8 +21,8 @@ import com.vis.entities.VisEntityRecruiterUnsubscribed;
 /**
  * Brings back to {@code vis_recruiter} every inactive recruiter ({@code vis_inactive_recruiter}) who neither unsubscribed
  * ({@code vis_recruiter_unsubscribed}) nor has the address suppressed by the e-mail provider ({@code jn_email_suppressed}),
- * remaking their groups in {@code jn_grouper}. Runs on the 9th and the 24th of each month at 03:00, as the Cloud Run Job
- * {@code jobsnow-reativacao-dos-recrutadores} (since 2026-12-02), so that the recruiters inactivated by the e-mail of
+ * remaking their groups in {@code jn_grouper}. Runs on the 8th, the 18th and the 28th of each month at 03:00, as the Cloud Run Job
+ * {@code jobsnow-reativacao-dos-recrutadores} (since 2026-12-02; on these days since 2026-12-07), so that the recruiters inactivated by the e-mail of
  * resumes (no view for too long, or a recipient who never viewed) get new chances.
  * <p>Each recruiter goes back by the delete on the twin, the same path of a view of a resume
  * ({@link VisBusinessReactivateRecruiterWhoViewed}): the decorators of the entity move the stored record and correct the
