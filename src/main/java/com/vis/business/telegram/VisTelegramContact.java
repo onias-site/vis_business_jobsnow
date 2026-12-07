@@ -10,7 +10,8 @@ import com.ccp.decorators.CcpStringDecorator;
 
 /**
  * The contact of a position of Telegram, the best one its text has: an e-mail; or a link out of Telegram, the channels of
- * the JobsNow and the social networks; or a link of WhatsApp; or a number told as WhatsApp; or a phone number.
+ * the JobsNow and the social networks; or a link of WhatsApp; or a number told as WhatsApp; or a Brazilian cell phone; or
+ * a phone number.
  */
 public final class VisTelegramContact {
 
@@ -26,6 +27,11 @@ public final class VisTelegramContact {
 		NUMBER_AFTER_WHATSAPP { public String getValue() { return "(?i)whats[^\\d]{0,20}(\\+?\\d[\\d\\s().-]{8,17}\\d)"; } },
 		/** A number right before the mention to WhatsApp. */
 		NUMBER_BEFORE_WHATSAPP { public String getValue() { return "(?i)(\\+?\\d[\\d\\s().-]{8,17}\\d)[^\\d]{0,20}whats"; } },
+		/**
+		 * A Brazilian cell phone, with its DDD and the 9 before its 8 digits, whatever the country code (+55) before it: the
+		 * number where the resumes go by WhatsApp even when the text does not say so (since 2026-12-07).
+		 */
+		CELL_PHONE { public String getValue() { return "(?:\\+?55[\\s.-]?)?\\(?\\b\\d{2}\\)?[\\s.-]?9\\d{4}[\\s.-]?\\d{4}\\b"; } },
 		/** A phone number with its DDD. */
 		PHONE { public String getValue() { return "\\(?\\b\\d{2}\\)?[\\s.-]?9?\\d{4}[\\s.-]?\\d{4}\\b"; } },
 		/** What takes the place of a link. */
@@ -51,6 +57,9 @@ public final class VisTelegramContact {
 	/** Finds the number before the mention to WhatsApp. */
 	private static final Pattern NUMBER_BEFORE_WHATSAPP = Pattern.compile(Constants.NUMBER_BEFORE_WHATSAPP.getValue());
 
+	/** Finds the Brazilian cell phones. */
+	private static final Pattern CELL_PHONE = Pattern.compile(Constants.CELL_PHONE.getValue());
+
 	/** Finds the phone numbers. */
 	private static final Pattern PHONE = Pattern.compile(Constants.PHONE.getValue());
 
@@ -75,9 +84,10 @@ public final class VisTelegramContact {
 	}
 
 	/**
-	 * The contact of the position that is not a bare phone number (since 2026-12-03, the contact that {@code /salvarVaga}
-	 * requires): an e-mail; or a link out of Telegram, the channels of the JobsNow and the social networks (the site where
-	 * one applies); or a link of WhatsApp; or a number told as WhatsApp.
+	 * The contact of the position that is not a landline (since 2026-12-03, the contact that {@code /salvarVaga} requires):
+	 * an e-mail; or a link out of Telegram, the channels of the JobsNow and the social networks (the site where one
+	 * applies); or a link of WhatsApp; or a number told as WhatsApp; or, since 2026-12-07, a Brazilian cell phone, which
+	 * takes the resumes by WhatsApp even when the text does not say so ("enviar currículo para o 11982756522").
 	 * @param text the text of the position
 	 * @return the contact, empty when the text has none of them
 	 */
@@ -120,7 +130,29 @@ public final class VisTelegramContact {
 		}
 
 		String number = findWhatsAppNumber(text);
-		return number;
+		boolean hasANumberToldAsWhatsApp = false == number.isEmpty();
+
+		if(hasANumberToldAsWhatsApp) {
+			return number;
+		}
+
+		String cellPhone = findCellPhone(text);
+		return cellPhone;
+	}
+
+	/**
+	 * A Brazilian cell phone, only its digits.
+	 * @param text the text of the position
+	 * @return the digits, empty when the text has no Brazilian cell phone
+	 */
+	private static String findCellPhone(String text) {
+		Matcher cellPhone = CELL_PHONE.matcher(text);
+
+		if(cellPhone.find()) {
+			return cellPhone.group().replaceAll(Constants.NOT_A_DIGIT.getValue(), "");
+		}
+
+		return "";
 	}
 
 	/**

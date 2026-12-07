@@ -14,8 +14,9 @@ import com.vis.entities.VisEntityJobPosting;
  * {@code vis_job_posting} with the millisecond of the saving. The entity is asynchronous: the save only publishes the text to its queue, whose consumer finds the skills
  * of the text and the resumes that best answer it before writing the record; the step ends with the reply {@code saved}
  * at once. A text of another size is asked again ({@code invalidText}); so is, since 2026-12-03, a text with no way to
- * contact who is responsible for the job posting ({@code withoutContact}): a WhatsApp (a link of it or a number told as
- * WhatsApp), a link of the site where one applies or an e-mail ({@link VisTelegramContact#findEmailLinkOrWhatsApp}).
+ * contact who is responsible for the job posting ({@code withoutContact}): a WhatsApp (a link of it, a number told as
+ * WhatsApp or, since 2026-12-07, a Brazilian cell phone), a link of the site where one applies or an e-mail
+ * ({@link VisTelegramContact#findEmailLinkOrWhatsApp}).
  * <p>
  * A text that is only an e-mail is not a job posting (since 2026-12-02): it runs the flow of {@code /salvarRh}
  * ({@link VisSupportSaveJobPostingSaveTheRecruiter}), and the command goes back to the job postings after its reply.
