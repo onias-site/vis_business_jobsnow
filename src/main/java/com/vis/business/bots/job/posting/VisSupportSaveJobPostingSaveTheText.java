@@ -3,6 +3,8 @@ package com.vis.business.bots.job.posting;
 import com.ccp.business.CcpBusiness;
 import com.ccp.constants.CcpOtherConstants;
 import com.ccp.decorators.CcpJsonRepresentation;
+import com.ccp.decorators.CcpStringDecorator;
+import com.ccp.decorators.CcpTextDecorator;
 import com.jn.json.fields.validation.JnJsonCommonsFields;
 import com.vis.business.telegram.VisTelegramContact;
 import com.vis.entities.VisEntityJobPosting;
@@ -41,7 +43,13 @@ public class VisSupportSaveJobPostingSaveTheText implements CcpBusiness {
 	 */
 	public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
 		String typedValue = json.getAsString(JnJsonCommonsFields.typedValue);
-		String description = typedValue.trim();
+		// the styled letters of the LinkedIn posts (𝐒𝐨𝐩𝐡𝐢𝐬) become plain ones (since 2026-12-08): the contact, the e-mails
+		// of the recruiters and the id of the job posting are found in the plain text
+		CcpStringDecorator typedValueDecorator = new CcpStringDecorator(typedValue);
+		CcpTextDecorator typedValueAsText = typedValueDecorator.text();
+		CcpTextDecorator plainLettersText = typedValueAsText.replaceStyledLettersByPlainOnes();
+		String plainText = plainLettersText.content;
+		String description = plainText.trim();
 		boolean onlyAnEmail = VisSupportSaveJobPostingSaveTheRecruiter.isOnlyAnEmail(description);
 
 		if(onlyAnEmail) {

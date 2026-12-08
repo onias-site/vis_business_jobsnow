@@ -6,6 +6,7 @@ import com.ccp.decorators.CcpEmailDecorator;
 import com.ccp.decorators.CcpJsonFieldName;
 import com.ccp.decorators.CcpJsonRepresentation;
 import com.ccp.decorators.CcpStringDecorator;
+import com.ccp.decorators.CcpTextDecorator;
 import com.ccp.especifications.db.crud.CcpGetEntityId;
 import com.ccp.especifications.db.utils.entity.CcpEntity;
 import com.ccp.flow.CcpErrorFlowDisturb;
@@ -107,7 +108,12 @@ public class VisSupportSaveRecruiter implements CcpBusiness {
 	 */
 	static CcpJsonRepresentation prepare(CcpJsonRepresentation session, JnSystemMessage invalidEmailMessage, CcpProcessStatus invalidEmailStatus) {
 		String typedEmail = session.getAsString(JnJsonCommonsFields.email);
-		String trimmedEmail = typedEmail.trim();
+		// the styled letters of the LinkedIn posts (𝗲𝘁𝗮) become plain ones (since 2026-12-08)
+		CcpStringDecorator typedEmailDecorator = new CcpStringDecorator(typedEmail);
+		CcpTextDecorator typedEmailAsText = typedEmailDecorator.text();
+		CcpTextDecorator plainLettersEmail = typedEmailAsText.replaceStyledLettersByPlainOnes();
+		String plainEmail = plainLettersEmail.content;
+		String trimmedEmail = plainEmail.trim();
 		String lowerEmail = trimmedEmail.toLowerCase();
 		CcpStringDecorator emailText = new CcpStringDecorator(lowerEmail);
 		CcpEmailDecorator emailDecorator = emailText.email();
