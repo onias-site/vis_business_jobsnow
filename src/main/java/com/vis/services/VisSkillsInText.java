@@ -18,6 +18,8 @@ import java.util.stream.Stream;
 import com.ccp.constants.CcpOtherConstants;
 import com.ccp.decorators.CcpJsonFieldName;
 import com.ccp.decorators.CcpJsonRepresentation;
+import com.ccp.decorators.CcpStringDecorator;
+import com.ccp.decorators.CcpTextDecorator;
 import com.vis.json.fields.validation.VisJsonCommonsFields;
 
 /**
@@ -43,7 +45,12 @@ public final class VisSkillsInText {
 	 */
 	public static CcpJsonRepresentation find(CcpJsonRepresentation json, Function<Collection<String>, List<CcpJsonRepresentation>> wordsOfTheInitials) {
 		String rawText = json.getAsString(Fields.text);
-		String text = rawText.toUpperCase();
+		// the styled letters of the LinkedIn posts (𝐒𝐨𝐩𝐡𝐢𝐬) become plain ones, which upper case alone does not do
+		CcpStringDecorator rawTextDecorator = new CcpStringDecorator(rawText);
+		CcpTextDecorator rawTextAsText = rawTextDecorator.text();
+		CcpTextDecorator plainLettersText = rawTextAsText.replaceStyledLettersByPlainOnes();
+		String plainText = plainLettersText.content;
+		String text = plainText.toUpperCase();
 		String trimmedText = text.trim();
 	
 		boolean emptyText = trimmedText.isEmpty();
