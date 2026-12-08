@@ -60,12 +60,18 @@ public final class VisSupportSaveJobPostingBotConfiguration {
 		int askInactivation = VisSupportSaveRecruiterStatus.askInactivation.asNumber();
 		CcpJsonRepresentation askReactivationFlow = JnEntityBotCommandStep.getStepFlow(askReactivation, confirmReactivation, botReply);
 		CcpJsonRepresentation askInactivationFlow = JnEntityBotCommandStep.getStepFlow(askInactivation, confirmInactivation, botReply);
-		CcpJsonRepresentation saveStep = JnEntityBotCommandStep.getBotCommandStep(saveTheText, VisSupportSaveJobPostingSaveTheText.class, saveTheText, invalidTextFlow, withoutContactFlow, askReactivationFlow, askInactivationFlow);
+		// an e-mail suppressed or unsubscribed is refused by /salvarRh (since 2026-12-08): its reply goes with the question
+		// of the next job posting, and the command stays in the step of the text
+		CcpJsonFieldName[] replyAndNextQuestion = {JnJsonInstantMessengerFields.botReply, VisSupportSaveJobPostingConversation.Fields.nextJobPostingQuestion};
+		CcpJsonRepresentation[] botReplyAndNextQuestion = JnEntityBotCommandStep.getFieldsInEveryLanguage(replyAndNextQuestion);
+		int emailSuppressed = VisSupportSaveRecruiterStatus.emailSuppressed.asNumber();
+		int emailUnsubscribed = VisSupportSaveRecruiterStatus.emailUnsubscribed.asNumber();
+		CcpJsonRepresentation emailSuppressedFlow = JnEntityBotCommandStep.getStepFlow(emailSuppressed, saveTheText, botReplyAndNextQuestion);
+		CcpJsonRepresentation emailUnsubscribedFlow = JnEntityBotCommandStep.getStepFlow(emailUnsubscribed, saveTheText, botReplyAndNextQuestion);
+		CcpJsonRepresentation saveStep = JnEntityBotCommandStep.getBotCommandStep(saveTheText, VisSupportSaveJobPostingSaveTheText.class, saveTheText, invalidTextFlow, withoutContactFlow, askReactivationFlow, askInactivationFlow, emailSuppressedFlow, emailUnsubscribedFlow);
 
 		// the borrowed confirmations: the end of the conversation about the recruiter goes back to the step of the text,
 		// the reply of /salvarRh followed by the question of the next job posting; an answer not understood is asked again
-		CcpJsonFieldName[] replyAndNextQuestion = {JnJsonInstantMessengerFields.botReply, VisSupportSaveJobPostingConversation.Fields.nextJobPostingQuestion};
-		CcpJsonRepresentation[] botReplyAndNextQuestion = JnEntityBotCommandStep.getFieldsInEveryLanguage(replyAndNextQuestion);
 		int invalidAnswer = VisSupportSaveRecruiterStatus.invalidAnswer.asNumber();
 		int invalidEmail = VisSupportSaveRecruiterStatus.invalidEmail.asNumber();
 		CcpJsonRepresentation invalidEmailFlow = JnEntityBotCommandStep.getStepFlow(invalidEmail, saveTheText, botReplyAndNextQuestion);
@@ -77,7 +83,7 @@ public final class VisSupportSaveJobPostingBotConfiguration {
 		CcpJsonRepresentation reactivationCancelledFlow = JnEntityBotCommandStep.getStepFlow(reactivationCancelled, saveTheText, botReplyAndNextQuestion);
 		CcpJsonRepresentation alreadyRecruiterFlow = JnEntityBotCommandStep.getStepFlow(alreadyRecruiter, saveTheText, botReplyAndNextQuestion);
 		CcpJsonRepresentation invalidAnswerOfTheReactivationFlow = JnEntityBotCommandStep.getStepFlow(invalidAnswer, confirmReactivation, botReply);
-		CcpJsonRepresentation confirmReactivationStep = JnEntityBotCommandStep.getBotCommandStep(confirmReactivation, VisSupportSaveRecruiterConfirmReactivation.class, saveTheText, reactivatedFlow, reactivationCancelledFlow, alreadyRecruiterFlow, invalidEmailFlow, invalidAnswerOfTheReactivationFlow);
+		CcpJsonRepresentation confirmReactivationStep = JnEntityBotCommandStep.getBotCommandStep(confirmReactivation, VisSupportSaveRecruiterConfirmReactivation.class, saveTheText, reactivatedFlow, reactivationCancelledFlow, alreadyRecruiterFlow, invalidEmailFlow, invalidAnswerOfTheReactivationFlow, emailSuppressedFlow, emailUnsubscribedFlow);
 
 		int inactivated = VisSupportSaveRecruiterStatus.inactivated.asNumber();
 		int inactivationCancelled = VisSupportSaveRecruiterStatus.inactivationCancelled.asNumber();

@@ -17,7 +17,8 @@ import com.vis.business.bots.VisSupportBotCommands;
  * Configuration of {@code /saveRecruiter <email>} in the support bot (since 2026-11-14): the operator saves an e-mail as a
  * recruiter in {@code vis_recruiter}; an invalid address ends the session with its own reply. A recruiter already there
  * is changed only after the operator confirms it (since 2026-11-19): an inactive one is brought back with the source
- * {@code support}; an active one is inactivated and recorded in {@code vis_recruiter_unsubscribed}. Seeded by
+ * {@code support}; an active one is inactivated and recorded in {@code vis_recruiter_unsubscribed}. An e-mail
+ * suppressed or unsubscribed, and not active, is refused (since 2026-12-08). Seeded by
  * {@code VisEntityRecruiterSignUpReturn}.
  */
 public final class VisSupportSaveRecruiterBotConfiguration {
@@ -44,7 +45,12 @@ public final class VisSupportSaveRecruiterBotConfiguration {
 		CcpJsonRepresentation invalidEmailFlow = JnEntityBotCommandStep.getStepFlow(invalidEmail, "", botReply);
 		CcpJsonRepresentation askReactivationFlow = JnEntityBotCommandStep.getStepFlow(askReactivation, confirmReactivation, botReply);
 		CcpJsonRepresentation askInactivationFlow = JnEntityBotCommandStep.getStepFlow(askInactivation, confirmInactivation, botReply);
-		CcpJsonRepresentation firstStep = JnEntityBotCommandStep.getBotCommandStep(commandName, VisSupportSaveRecruiter.class, "", invalidEmailFlow, askReactivationFlow, askInactivationFlow);
+		// an e-mail suppressed or unsubscribed is refused (since 2026-12-08): the session ends with the reply
+		int emailSuppressed = VisSupportSaveRecruiterStatus.emailSuppressed.asNumber();
+		int emailUnsubscribed = VisSupportSaveRecruiterStatus.emailUnsubscribed.asNumber();
+		CcpJsonRepresentation emailSuppressedFlow = JnEntityBotCommandStep.getStepFlow(emailSuppressed, "", botReply);
+		CcpJsonRepresentation emailUnsubscribedFlow = JnEntityBotCommandStep.getStepFlow(emailUnsubscribed, "", botReply);
+		CcpJsonRepresentation firstStep = JnEntityBotCommandStep.getBotCommandStep(commandName, VisSupportSaveRecruiter.class, "", invalidEmailFlow, askReactivationFlow, askInactivationFlow, emailSuppressedFlow, emailUnsubscribedFlow);
 
 		// "Sim" inactivates and records the unsubscription, "Não" writes nothing; an answer not understood repeats the step
 		int inactivated = VisSupportSaveRecruiterStatus.inactivated.asNumber();
@@ -65,7 +71,7 @@ public final class VisSupportSaveRecruiterBotConfiguration {
 		CcpJsonRepresentation reactivationCancelledFlow = JnEntityBotCommandStep.getStepFlow(reactivationCancelled, "", botReply);
 		CcpJsonRepresentation invalidAnswerFlow = JnEntityBotCommandStep.getStepFlow(invalidAnswer, confirmReactivation, botReply);
 		CcpJsonRepresentation alreadyRecruiterMeanwhileFlow = JnEntityBotCommandStep.getStepFlow(alreadyRecruiter, "", botReply);
-		CcpJsonRepresentation confirmStep = JnEntityBotCommandStep.getBotCommandStep(confirmReactivation, VisSupportSaveRecruiterConfirmReactivation.class, "", reactivatedFlow, reactivationCancelledFlow, invalidAnswerFlow, alreadyRecruiterMeanwhileFlow);
+		CcpJsonRepresentation confirmStep = JnEntityBotCommandStep.getBotCommandStep(confirmReactivation, VisSupportSaveRecruiterConfirmReactivation.class, "", reactivatedFlow, reactivationCancelledFlow, invalidAnswerFlow, alreadyRecruiterMeanwhileFlow, emailSuppressedFlow, emailUnsubscribedFlow);
 
 		List<CcpJsonRepresentation> endMessages = JnEntityBotCommandStepEndMessage.getBotReplyEndMessages(commandName, confirmReactivation, confirmInactivation);
 		JnBotConfigurationSeeds seeds = new JnBotConfigurationSeeds(JnMessageType.JnBotType.support)
@@ -108,6 +114,12 @@ public final class VisSupportSaveRecruiterBotConfiguration {
 				.systemMessage(VisSupportSaveRecruiterMessages.noLongerActive
 						, "O recrutador {email} já não está ativo. Nada foi gravado."
 						, "The recruiter {email} is no longer active. Nothing was written.")
+				.systemMessage(VisSupportSaveRecruiterMessages.emailSuppressed
+						, "O e-mail {email} está na lista de supressão do provedor de e-mail (bounce, spam ou endereço inválido). Nenhum recrutador foi cadastrado."
+						, "The e-mail {email} is in the suppression list of the e-mail provider (bounce, spam or invalid address). No recruiter was saved.")
+				.systemMessage(VisSupportSaveRecruiterMessages.emailUnsubscribed
+						, "O e-mail {email} pediu para deixar de receber o e-mail de currículos. Nenhum recrutador foi cadastrado."
+						, "The e-mail {email} asked to stop receiving the e-mail of resumes. No recruiter was saved.")
 				.systemMessage(VisSupportSaveRecruiterMessages.saved
 						, "O recrutador {email} foi cadastrado."
 						, "The recruiter {email} was saved.");

@@ -31,5 +31,9 @@ public enum VisSupportSaveRecruiterMessages implements JnSystemMessage {
 	noLongerActive,
 	/** The new recruiter was saved. */
 	saved,
+	/** The e-mail is suppressed by the e-mail provider: nothing was written (since 2026-12-08). */
+	emailSuppressed,
+	/** The e-mail unsubscribed from the e-mail of resumes: nothing was written (since 2026-12-08). */
+	emailUnsubscribed,
 	;
 }

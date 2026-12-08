@@ -28,6 +28,10 @@ public enum VisSupportSaveRecruiterStatus implements CcpProcessStatus {
 	inactivationCancelled(205),
 	/** Status 410: the recruiter stopped being active before the confirmation, nothing is written. */
 	noLongerActive(410),
+	/** Status 403 (since 2026-12-08): the e-mail is suppressed by the e-mail provider ({@code jn_email_suppressed}), nothing is written. */
+	emailSuppressed(403),
+	/** Status 451 (since 2026-12-08): the e-mail unsubscribed from the e-mail of resumes ({@code vis_recruiter_unsubscribed}), nothing is written. */
+	emailUnsubscribed(451),
 	;
 
 	/** The HTTP status code. */
