@@ -10,6 +10,9 @@ import com.vis.entities.VisEntityResumeFilterDescription;
  * Fifth business before the save of {@code vis_job_posting} (since 2026-11-27): the text of the job posting is shared with
  * the filters of its resumes, as the screen {@code curriculos/buscar} does with "Copiar este link para enviar para
  * alguém", in {@code vis_resume_filter_description} under the id of the filters and the e-mail of the job postings. The
+ * id is the one of {@link VisBusinessSaveTheResumeFilterOfTheJobPosting}: since 2026-12-08, with a contact in the text,
+ * the id of the filters followed by {@code _} and the SHA-1 of the contact, so that only the same skills with the same
+ * contact repeat a text. The
  * flow goes on only when the record is new: when the filters already had a text, which is kept as it is (the link of
  * the earlier job posting goes on showing its own text), or there are no filters (no resume has any skill of the text),
  * it throws {@link VisErrorJobPostingDescriptionNotSaved}, which cancels the save of the job posting and the e-mail to

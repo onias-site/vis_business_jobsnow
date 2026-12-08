@@ -59,10 +59,13 @@ public class VisEntityResumeFilterDescription implements CcpEntityConfigurator {
 	public static enum Fields implements CcpJsonFieldName{
 		/**
 		 * The id of the filters ({@code vis_resume_filter}): the SHA-1 the search answered, up to 40 hexadecimal
-		 * characters, with the sign of the hash of the Java when negative ({@code CcpHashDecorator}: 41 characters).
+		 * characters, with the sign of the hash of the Java when negative ({@code CcpHashDecorator}: 41 characters). Since
+		 * 2026-12-08 the text of a job posting of {@code /salvarVaga} or of a group with a contact is kept under the id of
+		 * the filters followed by {@code _} and the SHA-1 of the contact (up to 83 characters): job postings with the same
+		 * skills and different contacts each have their own text.
 		 */
 		@CcpEntityFieldPrimaryKey
-		@CcpJsonFieldTypeString(minLength = 1, maxLength = 41, regexValidation = "^-?[0-9a-fA-F]+$")
+		@CcpJsonFieldTypeString(minLength = 1, maxLength = 83, regexValidation = "^-?[0-9a-fA-F]+(_-?[0-9a-fA-F]+)?$")
 		filterId,
 
 		/** The e-mail of the logged user who shared the link, stored as its hash. */

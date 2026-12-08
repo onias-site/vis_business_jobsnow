@@ -5,12 +5,16 @@ import java.util.List;
 
 import com.ccp.business.CcpBusiness;
 import com.ccp.constants.CcpOtherConstants;
+import com.ccp.decorators.CcpHashDecorator;
 import com.ccp.decorators.CcpJsonFieldName;
 import com.ccp.decorators.CcpJsonRepresentation;
+import com.ccp.decorators.CcpStringDecorator;
+import com.ccp.hash.CcpHashAlgorithm;
 import com.jn.json.fields.validation.JnJsonCommonsFields;
 import com.vis.business.position.VisBusinessResumesOfTheFilters;
 import com.vis.business.recruiter.resumes.VisBusinessSendResumesToRecruiters;
 import com.vis.business.recruiter.resumes.VisRecruiterResumesFields;
+import com.vis.business.telegram.VisTelegramContact;
 import com.vis.entities.VisEntityJobPosting;
 import com.vis.json.fields.validation.VisJsonFieldsPositionSkills;
 import com.vis.json.fields.validation.VisJsonFieldsResumeFilter;
@@ -52,6 +56,8 @@ public class VisBusinessSaveTheResumeFilterOfTheJobPosting implements CcpBusines
 		SEARCH_PATH { public String getValue() { return "/curriculos/buscar?filtro="; } },
 		/** The parameter of the e-mail that shared the text. */
 		EMAIL_PARAMETER { public String getValue() { return "&email="; } },
+		/** Between the id of the filters and the hash of the contact of the job posting, in the id of the shared text. */
+		CONTACT_SEPARATOR { public String getValue() { return "_"; } },
 	}
 
 	/** The area of the search: technology, the only one whose text goes to the search of skills. */
@@ -75,7 +81,9 @@ public class VisBusinessSaveTheResumeFilterOfTheJobPosting implements CcpBusines
 
 		CcpJsonRepresentation filters = getFilters(possibleSkills);
 		CcpJsonRepresentation count = VisServiceResumeFilter.SearchResumes.execute(filters);
-		String filterId = count.getAsString(JnJsonCommonsFields.id);
+		String idOfTheFilters = count.getAsString(JnJsonCommonsFields.id);
+		String description = json.getAsString(VisEntityJobPosting.Fields.description);
+		String filterId = getIdOfTheDescription(idOfTheFilters, description);
 		String sharingEmail = Constants.SHARING_EMAIL.getValue();
 		String link = getLink(filterId, sharingEmail);
 		Integer resumesCount = count.getAsIntegerNumber(VisBusinessResumesOfTheFilters.Fields.resumes);
@@ -124,6 +132,34 @@ public class VisBusinessSaveTheResumeFilterOfTheJobPosting implements CcpBusines
 			requiredSkills.add(requiredSkill);
 		}
 		return requiredSkills;
+	}
+
+	/**
+	 * The id under which the text of the job posting is shared (since 2026-12-08): the id of the filters followed by
+	 * {@code _} and the SHA-1 of the contact of the text, in lower case and without the spaces around it
+	 * ({@link VisTelegramContact#findEmailLinkOrWhatsApp}), so that job postings with the same skills and different
+	 * contacts each get their own text; without a contact, the id of the filters alone, as before. The screen
+	 * {@code curriculos/buscar} reads the filters by the part before the {@code _} ({@code VisBusinessGetTheResumeFilter}).
+	 * @param idOfTheFilters the id of the filters the search answered
+	 * @param description the text of the job posting
+	 * @return the id of the shared text
+	 */
+	private static String getIdOfTheDescription(String idOfTheFilters, String description) {
+		String contact = VisTelegramContact.findEmailLinkOrWhatsApp(description);
+		boolean withoutContact = contact.isEmpty();
+
+		if(withoutContact) {
+			return idOfTheFilters;
+		}
+
+		String trimmedContact = contact.trim();
+		String lowerCaseContact = trimmedContact.toLowerCase();
+		CcpStringDecorator contactDecorator = new CcpStringDecorator(lowerCaseContact);
+		CcpHashDecorator hashDecorator = contactDecorator.hash();
+		String hashOfTheContact = hashDecorator.asString(CcpHashAlgorithm.SHA1);
+		String separator = Constants.CONTACT_SEPARATOR.getValue();
+		String idOfTheDescription = idOfTheFilters + separator + hashOfTheContact;
+		return idOfTheDescription;
 	}
 
 	/**

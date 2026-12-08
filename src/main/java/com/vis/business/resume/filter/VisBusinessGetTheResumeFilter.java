@@ -41,10 +41,12 @@ public class VisBusinessGetTheResumeFilter implements CcpBusiness {
 	public static enum Fields implements CcpJsonFieldName {
 		/**
 		 * The id of the filters: the SHA-1 the search answered, up to 40 hexadecimal characters, with the sign of the
-		 * hash of the Java when negative ({@code CcpHashDecorator}: 41 characters).
+		 * hash of the Java when negative ({@code CcpHashDecorator}: 41 characters). Since 2026-12-08 the link of a job
+		 * posting with a contact has, after the id of the filters, {@code _} and the SHA-1 of the contact (up to 83
+		 * characters): the filters are read by the part before the {@code _}, the text by the whole id.
 		 */
 		@CcpJsonFieldValidatorRequired
-		@CcpJsonFieldTypeString(minLength = 1, maxLength = 41, regexValidation = "^-?[0-9a-fA-F]+$")
+		@CcpJsonFieldTypeString(minLength = 1, maxLength = 83, regexValidation = "^-?[0-9a-fA-F]+(_-?[0-9a-fA-F]+)?$")
 		id,
 		/**
 		 * Optional: the e-mail of the user who shared the link with the text of the position. Not validated here: an
@@ -52,6 +54,12 @@ public class VisBusinessGetTheResumeFilter implements CcpBusiness {
 		 */
 		email,
 		;
+	}
+
+	/** The texts of this class. */
+	static enum Constants implements CcpJsonFieldName {
+		/** Between the id of the filters and the hash of the contact of a job posting, in the id of the link. */
+		CONTACT_SEPARATOR { public String getValue() { return "_"; } },
 	}
 
 	/** The single instance: the class keeps no state. */
@@ -70,7 +78,11 @@ public class VisBusinessGetTheResumeFilter implements CcpBusiness {
 	 */
 	public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
 		String filterId = json.getAsString(Fields.id);
-		CcpJsonRepresentation idOfTheFilters = CcpOtherConstants.EMPTY_JSON.put(VisEntityResumeFilter.Fields.id, filterId);
+		// the link of a job posting with a contact (since 2026-12-08): the filters are the part before the hash of the contact
+		String separator = Constants.CONTACT_SEPARATOR.getValue();
+		String[] partsOfTheId = filterId.split(separator);
+		String filtersId = partsOfTheId[0];
+		CcpJsonRepresentation idOfTheFilters = CcpOtherConstants.EMPTY_JSON.put(VisEntityResumeFilter.Fields.id, filtersId);
 		boolean withoutTheEmail = false == json.containsAllFields(Fields.email);
 
 		if(withoutTheEmail) {
