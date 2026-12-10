@@ -29,6 +29,8 @@ import com.ccp.especifications.db.utils.entity.decorators.annotations.operations
 import com.ccp.especifications.db.utils.entity.decorators.annotations.operations.CcpAfterUpdateFromMainEntity;
 import com.ccp.especifications.db.utils.entity.decorators.annotations.operations.CcpAfterUpdateFromTwinEntity;
 import com.ccp.especifications.db.utils.entity.decorators.annotations.operations.CcpAfterDeleteAnyWhereFromMainEntity;
+import com.ccp.especifications.db.utils.entity.decorators.annotations.operations.CcpAfterDeleteFromMainEntity;
+import com.ccp.especifications.db.utils.entity.decorators.annotations.operations.CcpAfterDeleteFromTwinEntity;
 import com.ccp.especifications.db.utils.entity.decorators.annotations.operations.CcpBeforeDeleteAnyWhereFromMainEntity;
 import com.ccp.especifications.db.utils.entity.decorators.annotations.operations.CcpBeforeSaveFromMainEntity;
 import com.ccp.especifications.db.utils.entity.decorators.engine.CcpEntityFactory;
@@ -71,11 +73,14 @@ import com.jn.utils.JnDeleteKeysFromCache;
 import com.jn.utils.JnLanguage;
 import com.jn.business.messages.JnEmailFooter;
 import com.vis.business.recruiter.resumes.VisRecruiterResumesFields;
+import com.vis.business.resume.VisBusinessCountTheResumeAgainInTheTotals;
 import com.vis.business.resume.VisBusinessDeleteTheViewersOfTheDeletedResume;
 import com.vis.business.resume.VisBusinessReleaseResumeRestriction;
 import com.vis.business.resume.VisBusinessResumeLinkedinOwner;
 import com.vis.business.recruiter.resumes.VisBusinessSendTheResumeToTheInstantPositions;
 import com.vis.business.resume.VisBusinessResumeLinkedinRelease;
+import com.vis.business.resume.VisBusinessStopCountingTheResumeInTheTotals;
+import com.vis.business.resume.VisBusinessTakeTheResumeOutOfTheTotals;
 import com.vis.json.fields.validation.VisJsonCommonsFields;
 import com.vis.json.fields.validation.VisJsonFieldsSkills;
 import com.vis.json.fields.validation.VisJsonValidatorHomeOfficeAlone;
@@ -140,12 +145,15 @@ import com.vis.messages.VisMessages;
 @CcpEntityVersionablePurge(JnVersionablePurgeEntity.class)
 @CcpEntityFieldsValidator(VisEntityResume.Fields.class)
 // since 2026-11-24 the save also sends the resume to the positions that receive their resumes instantly and that it satisfies
-@CcpAfterSaveFromMainEntity(execute = {VisBusinessResumeLinkedinOwner.class, VisBusinessSendTheResumeToTheInstantPositions.class}, operationHandlers = {})
+@CcpAfterSaveFromMainEntity(execute = {VisBusinessResumeLinkedinOwner.class, VisBusinessSendTheResumeToTheInstantPositions.class, VisBusinessCountTheResumeAgainInTheTotals.class}, operationHandlers = {})
 // an update of the resume, active or inactive, only passes with every field valid: it releases the restriction (since 2026-11-12)
 @CcpAfterUpdateFromMainEntity(execute = {VisBusinessReleaseResumeRestriction.class}, operationHandlers = {})
 @CcpAfterUpdateFromTwinEntity(execute = {VisBusinessReleaseResumeRestriction.class}, operationHandlers = {})
 @CcpEntityFieldsTransformer(JnJsonTransformersFieldsEntityDefault.class)
-@CcpBeforeDeleteAnyWhereFromMainEntity(execute = {VisBusinessResumeLinkedinRelease.class}, operationHandlers = {})
+// an inactive or deleted resume does not count in the totals of views and of job postings (since 2026-12-10)
+@CcpAfterDeleteFromMainEntity(execute = {VisBusinessStopCountingTheResumeInTheTotals.class}, operationHandlers = {})
+@CcpAfterDeleteFromTwinEntity(execute = {VisBusinessCountTheResumeAgainInTheTotals.class}, operationHandlers = {})
+@CcpBeforeDeleteAnyWhereFromMainEntity(execute = {VisBusinessTakeTheResumeOutOfTheTotals.class, VisBusinessResumeLinkedinRelease.class}, operationHandlers = {})
 // the delete everywhere (the owner deleted all the data) also deletes the counters of the screen "Quem me viu"
 @CcpAfterDeleteAnyWhereFromMainEntity(execute = {VisBusinessDeleteTheViewersOfTheDeletedResume.class}, operationHandlers = {})
 @CcpAfterSaveFromMainEntitySendAnEmailMessageAndIfFailsSaveAWarning(VisMessages.VisNotifyUserAboutSavedResume.class)

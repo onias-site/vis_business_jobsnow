@@ -17,6 +17,7 @@ import com.jn.services.JnService;
 import com.jn.utils.JnLanguage;
 import com.vis.business.bots.linkedin.VisSupportVerifyLinkedinConfirmInvalid;
 import com.jn.utils.JnDeleteKeysFromCache;
+import com.vis.business.resume.VisBusinessRefuseTheLinkedinOfAnotherResume;
 import com.vis.business.resume.VisBusinessSuggestTheClaims;
 import com.vis.business.resume.VisBusinessChangeResumeStatusOncePerDay;
 import com.vis.business.resume.VisBusinessDeleteResumeAndSpendTheDay;
@@ -27,6 +28,7 @@ import com.vis.business.position.VisBusinessPositionsOfTheResume;
 import com.vis.business.position.VisBusinessRegisterInterestInThePosition;
 import com.vis.business.resume.VisBusinessResumeViewersOfTheMonth;
 import com.vis.business.resume.VisBusinessSaveResumeAndSpendTheUpdate;
+import com.vis.entities.VisEntityResumeLinkedin;
 import com.vis.entities.VisEntityResume;
 import com.vis.entities.VisEntityResumeDailyAction;
 import com.vis.entities.VisEntityResumeRestriction;
@@ -232,7 +234,9 @@ public enum VisServiceResume implements JnService {
 	 * Saves the resume. Inserting (no resume, active or inactive) has no limit; updating an existing one runs once a day:
 	 * the candidate who already updated the resume in the last 24 hours ({@link VisEntityResumeDailyAction}) gets
 	 * {@code dailyLimitReached} (429) and nothing is saved. The resume (both entities) and the update of the day are read
-	 * in one union all.
+	 * in one union all. A LinkedIn address belongs to a single resume (since 2026-12-10): when the address of the resume
+	 * is used by the resume of another e-mail ({@link VisEntityResumeLinkedin}, read in the same union all), the flow ends
+	 * with {@code linkedinAlreadyUsed} (409) and nothing is saved.
 	 */
 	Save{
 		/**
@@ -250,6 +254,7 @@ public enum VisServiceResume implements JnService {
 				.loadThisIdFromEntity(VisEntityResumeDailyAction.ENTITY).and()
 				.ifThisIdIsPresentInEntity(VisEntityResume.ENTITY).executeAction(VisBusinessRefuseResumeUpdateAlreadyRunToday.INSTANCE).and()
 				.ifThisIdIsPresentInEntity(twinEntity).executeAction(VisBusinessRefuseResumeUpdateAlreadyRunToday.INSTANCE).and()
+				.ifThisIdIsPresentInEntity(VisEntityResumeLinkedin.ENTITY).executeAction(VisBusinessRefuseTheLinkedinOfAnotherResume.INSTANCE).and()
 				.executeAction(saveAndSpendTheUpdate)
 				.andFinallyReturningTheseFields(ResumeResponse.inexistentField)
 			.endThisProcedure(this, CcpOtherConstants.DO_NOTHING, CcpOtherConstants.DO_NOTHING, JnDeleteKeysFromCache.INSTANCE)
