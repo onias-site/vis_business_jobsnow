@@ -19,6 +19,8 @@ import com.vis.business.bots.linkedin.VisSupportVerifyLinkedinConfirmInvalid;
 import com.jn.utils.JnDeleteKeysFromCache;
 import com.vis.business.resume.VisBusinessRefuseTheLinkedinOfAnotherResume;
 import com.vis.business.resume.VisBusinessResumeRankings;
+import com.vis.business.resume.VisBusinessChangeTheLinkedinViewing;
+import com.vis.business.resume.VisLinkedinViewingChanges;
 import com.vis.business.resume.VisBusinessSuggestTheClaims;
 import com.vis.business.resume.VisBusinessChangeResumeStatusOncePerDay;
 import com.vis.business.resume.VisBusinessDeleteResumeAndSpendTheDay;
@@ -346,8 +348,58 @@ public enum VisServiceResume implements JnService {
 		 * @return the two rankings
 		 */
 		public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
-			CcpJsonRepresentation response = VisBusinessResumeRankings.INSTANCE.execute(CcpOtherConstants.EMPTY_JSON);
+			CcpJsonRepresentation response = VisBusinessResumeRankings.INSTANCE.execute(json);
 			return response;
+		}
+
+		/**
+		 * Validates the input with the key of the resume: the e-mail of the session.
+		 * @return the validation class
+		 */
+		public Class<?> getJsonValidationClass() {
+			return VisJsonFieldsResumeKey.class;
+		}
+	},
+	/**
+	 * Shows the LinkedIn address of the resume of the logged-in user in the rankings (the checkbox of the screen "Meus
+	 * dados > Rankings", checked): the address enters {@code vis_allow_linkedin_viewing}, asynchronously. An inactive
+	 * resume answers 301 and a missing one 404.
+	 */
+	AllowLinkedinViewing{
+		/**
+		 * Shows the address.
+		 * @param json the session of the user
+		 * @return the json without the session values
+		 */
+		public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
+			CcpBusiness allow = new VisBusinessChangeTheLinkedinViewing(VisLinkedinViewingChanges.allow);
+			allow.execute(json);
+			return withoutSessionValues(json);
+		}
+
+		/**
+		 * Validates the input with the key of the resume: the e-mail of the session.
+		 * @return the validation class
+		 */
+		public Class<?> getJsonValidationClass() {
+			return VisJsonFieldsResumeKey.class;
+		}
+	},
+	/**
+	 * Hides the LinkedIn address of the resume of the logged-in user in the rankings (the checkbox of the screen "Meus
+	 * dados > Rankings", unchecked): the address leaves {@code vis_allow_linkedin_viewing}, asynchronously. An inactive
+	 * resume answers 301 and a missing one 404.
+	 */
+	DisallowLinkedinViewing{
+		/**
+		 * Hides the address.
+		 * @param json the session of the user
+		 * @return the json without the session values
+		 */
+		public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
+			CcpBusiness disallow = new VisBusinessChangeTheLinkedinViewing(VisLinkedinViewingChanges.disallow);
+			disallow.execute(json);
+			return withoutSessionValues(json);
 		}
 
 		/**

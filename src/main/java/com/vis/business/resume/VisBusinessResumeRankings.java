@@ -16,8 +16,13 @@ import com.ccp.especifications.db.crud.CcpSelectUnionAll;
 import com.ccp.especifications.db.crud.CcpUnionAllExecutor;
 import com.ccp.especifications.db.utils.entity.CcpEntity;
 import com.ccp.especifications.db.utils.entity.decorators.engine.CcpEntityMetaData;
+import com.ccp.especifications.db.crud.CcpGetEntityId;
 import com.jn.entities.JnEntityGrouper;
+import com.jn.json.fields.validation.JnJsonCommonsFields;
+import com.jn.utils.JnDeleteKeysFromCache;
 import com.jn.utils.JnGroupers;
+import com.vis.entities.VisEntityAllowLinkedinViewing;
+import com.vis.entities.VisEntityResume;
 
 /**
  * The rankings of the screen "Meus dados > Rankings", only for a logged-in user: the active counters of the two single groups of totals of the
@@ -36,6 +41,14 @@ public class VisBusinessResumeRankings implements CcpBusiness {
 		total,
 		/** Output, in each row: whether the key is a LinkedIn address (otherwise it is the id of a resume). */
 		linkedin,
+		/** Output: where the resume of the logged-in user is in each ranking. */
+		mine,
+		/** Output, in {@code mine}: the position of the resume in a ranking, from 1 (0 when it is not there). */
+		position,
+		/** Output, in {@code mine}: whether the LinkedIn address of the resume is shown in the rankings. */
+		linkedinAllowed,
+		/** Output, in {@code mine}: whether the user has an active resume. */
+		active,
 	}
 
 	/** The single instance: the class keeps no state. */
@@ -78,7 +91,103 @@ public class VisBusinessResumeRankings implements CcpBusiness {
 			CcpFieldName groupField = new CcpFieldName(groupName);
 			response = response.put(groupField, ranking);
 		}
-		return response;
+		boolean noUser = false == json.containsAllFields(JnJsonCommonsFields.email);
+
+		if(noUser) {
+			return response;
+		}
+
+		CcpJsonRepresentation mine = getMine(json, response);
+		CcpJsonRepresentation responseWithMine = response.put(Fields.mine, mine);
+		return responseWithMine;
+	}
+
+	/**
+	 * Where the resume of the logged-in user is in each ranking, and whether its LinkedIn address is shown in them. The
+	 * active resume is read by id (FSED); the address shown ({@code vis_allow_linkedin_viewing}) is read by the address of
+	 * the resume, a check that depends on the read record and so stays outside the chain.
+	 * @param json the session of the user, with their e-mail
+	 * @param rankings the two rankings
+	 * @return {linkedinAddress, linkedinAllowed, active, views: {position, total}, jobPostings: {position, total}}; the
+	 * position is 0 when the resume is not in the ranking
+	 */
+	private CcpJsonRepresentation getMine(CcpJsonRepresentation json, CcpJsonRepresentation rankings) {
+		String email = json.getAsString(JnJsonCommonsFields.email);
+		CcpJsonRepresentation resumeKey = CcpOtherConstants.EMPTY_JSON.put(VisEntityResume.Fields.email, email);
+		CcpJsonRepresentation resultingData = new CcpGetEntityId(resumeKey)
+		.toBeginProcedureAnd()
+			.loadThisIdFromEntity(VisEntityResume.ENTITY)
+			.andFinally(CcpEntity.JsonFieldNames._entities)
+		.endThisProcedureRetrievingTheResultingData(this, CcpOtherConstants.DO_NOTHING, CcpOtherConstants.DO_NOTHING, JnDeleteKeysFromCache.INSTANCE)
+		;
+		CcpJsonRepresentation storedRecords = resultingData.getInnerJson(CcpEntity.JsonFieldNames._entities);
+		CcpJsonRepresentation resume = storedRecords.getInnerJson(VisEntityResume.ENTITY);
+		boolean active = false == resume.isEmpty();
+		String linkedinAddress = resume.getAsString(VisEntityResume.Fields.linkedinAddress);
+		boolean linkedinAllowed = isAllowed(linkedinAddress);
+		CcpJsonRepresentation handledResumeKey = VisEntityResume.ENTITY.getJsonWithHandledPrimaryKey(resumeKey);
+		String hashedEmail = handledResumeKey.getAsString(VisEntityResume.Fields.email);
+		String resumeId = VisResumeTotals.getResumeId(hashedEmail);
+		String keyOfTheUser = linkedinAllowed ? linkedinAddress : resumeId;
+		CcpJsonRepresentation mine = CcpOtherConstants.EMPTY_JSON
+				.put(VisEntityAllowLinkedinViewing.Fields.linkedinAddress, linkedinAddress)
+				.put(Fields.linkedinAllowed, linkedinAllowed)
+				.put(Fields.active, active);
+		VisResumeTotalsGroup[] groups = VisResumeTotalsGroup.values();
+		for (VisResumeTotalsGroup group : groups) {
+			String groupName = group.name();
+			CcpFieldName groupField = new CcpFieldName(groupName);
+			List<CcpJsonRepresentation> ranking = rankings.getAsJsonList(groupField);
+			CcpJsonRepresentation place = getPlace(ranking, keyOfTheUser, active);
+			mine = mine.put(groupField, place);
+		}
+		return mine;
+	}
+
+	/**
+	 * Whether the LinkedIn address is shown in the rankings ({@code vis_allow_linkedin_viewing}).
+	 * @param linkedinAddress the address of the resume, empty when there is no active resume
+	 * @return whether it is in {@code vis_allow_linkedin_viewing}
+	 */
+	private static boolean isAllowed(String linkedinAddress) {
+		boolean noAddress = linkedinAddress.isEmpty();
+
+		if(noAddress) {
+			return false;
+		}
+
+		CcpJsonRepresentation allowKey = CcpOtherConstants.EMPTY_JSON.put(VisEntityAllowLinkedinViewing.Fields.linkedinAddress, linkedinAddress);
+		boolean allowed = VisEntityAllowLinkedinViewing.ENTITY.exists(allowKey);
+		return allowed;
+	}
+
+	/**
+	 * The position (from 1) and the total of a key in a ranking.
+	 * @param ranking the rows, from the greatest total to the smallest
+	 * @param keyOfTheUser the key of the resume of the user
+	 * @param active whether the user has an active resume (an inactive or missing one has no place)
+	 * @return {position, total}, position 0 and total 0 when the key is not in the ranking
+	 */
+	private static CcpJsonRepresentation getPlace(List<CcpJsonRepresentation> ranking, String keyOfTheUser, boolean active) {
+		CcpJsonRepresentation noPlace = CcpOtherConstants.EMPTY_JSON.put(Fields.position, 0).put(Fields.total, 0);
+
+		if(false == active) {
+			return noPlace;
+		}
+
+		int position = 0;
+		for (CcpJsonRepresentation row : ranking) {
+			position++;
+			String key = row.getAsString(Fields.key);
+			boolean found = key.equals(keyOfTheUser);
+			if(false == found) {
+				continue;
+			}
+			Long total = row.getAsLongNumber(Fields.total);
+			CcpJsonRepresentation place = CcpOtherConstants.EMPTY_JSON.put(Fields.position, position).put(Fields.total, total);
+			return place;
+		}
+		return noPlace;
 	}
 
 	/**
