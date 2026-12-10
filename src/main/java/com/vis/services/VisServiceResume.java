@@ -19,6 +19,7 @@ import com.vis.business.bots.linkedin.VisSupportVerifyLinkedinConfirmInvalid;
 import com.jn.utils.JnDeleteKeysFromCache;
 import com.vis.business.resume.VisBusinessRefuseTheLinkedinOfAnotherResume;
 import com.vis.business.resume.VisBusinessResumeRankings;
+import com.vis.business.resume.VisBusinessCompareTheSkillsWithTheRankedResume;
 import com.vis.business.resume.VisBusinessChangeTheLinkedinViewing;
 import com.vis.business.resume.VisLinkedinViewingChanges;
 import com.vis.business.resume.VisBusinessSuggestTheClaims;
@@ -36,6 +37,7 @@ import com.vis.entities.VisEntityResume;
 import com.vis.entities.VisEntityResumeDailyAction;
 import com.vis.entities.VisEntityResumeRestriction;
 import com.vis.json.fields.validation.VisJsonFieldsResumeKey;
+import com.vis.json.fields.validation.VisJsonFieldsRankedResumeKey;
 import com.vis.json.fields.validation.VisResumeDailyActions;
 import com.vis.status.VisProcessStatusResumeDailyAction;
 
@@ -358,6 +360,31 @@ public enum VisServiceResume implements JnService {
 		 */
 		public Class<?> getJsonValidationClass() {
 			return VisJsonFieldsResumeKey.class;
+		}
+	},
+	/**
+	 * Compares the skills of a resume of the rankings (the link "Ver diferença para o meu cv" of each row of the screen
+	 * "Meus dados > Rankings") with the skills of the active resume of the logged-in user: the ones only the resume of the
+	 * row has, the ones only the resume of the user has and the ones both have. An inactive resume of the user answers
+	 * 301, a missing one 404, and a key of no active resume (or a LinkedIn address not allowed) 404.
+	 */
+	GetSkillsDifference{
+		/**
+		 * Compares the skills.
+		 * @param json the session of the user and the key of the row
+		 * @return the three lists of skills
+		 */
+		public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
+			CcpJsonRepresentation response = VisBusinessCompareTheSkillsWithTheRankedResume.INSTANCE.execute(json);
+			return response;
+		}
+
+		/**
+		 * Validates the input: the e-mail of the session and the key of the row.
+		 * @return the validation class
+		 */
+		public Class<?> getJsonValidationClass() {
+			return VisJsonFieldsRankedResumeKey.class;
 		}
 	},
 	/**
