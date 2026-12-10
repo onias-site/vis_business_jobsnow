@@ -109,7 +109,7 @@ import com.vis.json.transformers.VisJsonTransformerJobPostingId;
  * counters: the refused ones are not counted, and the counts outlive the purge of the records.
  * <p>
  * Since 2026-12-10 each job posting inserted is counted once for each resume found ({@link Fields#resumeIds}) in the
- * single group of {@link VisEntityVirtualResumeJobPostingTotals}: which resumes the job postings found the most
+ * group of the month of {@link VisEntityVirtualResumeJobPostingTotals}: which resumes the job postings found the most
  * ({@link VisBusinessCountTheJobPostingInTheResumeTotals}).
  */
 @CcpEntityCache(3600)
@@ -128,7 +128,7 @@ import com.vis.json.transformers.VisJsonTransformerJobPostingId;
 				@CcpExceptionFlow(whenThrowing = VisErrorJobPostingDescriptionNotSaved.class, thenExecute = {VisBusinessLogTheRefusedJobPosting.class})})
 // since 2026-12-03 the owners of the resumes found (resumeIds) are told, through the user bot, about the job posting
 // inserted: its whole text and the moment it was posted; since 2026-12-10 the job posting is also counted once for each
-// resume found in the single group of the job postings of each resume (by the id of the resume, or by its LinkedIn while
+// resume found in the group of the month of the job postings of each resume (by the id of the resume, or by its LinkedIn while
 // it is in vis_allow_linkedin_viewing): only on the insert, so the refused job postings do not count
 @CcpAfterInsertFromMainEntity(execute = {VisBusinessTellTheOwnersAboutTheJobPosting.class, VisBusinessCountTheJobPostingInTheResumeTotals.class}, operationHandlers = {})
 // one group per minute of publishing (since 2026-12-03; per hour until then), chosen before the save and kept in the

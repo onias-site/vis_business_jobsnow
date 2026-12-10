@@ -13,14 +13,14 @@ import com.ccp.json.validations.fields.annotations.type.CcpJsonFieldTypeString;
 import com.jn.entities.fields.transformers.JnJsonTransformersFieldsEntityDefault;
 
 /**
- * Virtual entity (no index of its own) whose id identifies the single group of {@code jn_grouper} that counts the views
- * of every resume (since 2026-12-10, child {@code vis_viewed_resume}): its only child is a JSON text of counters, one key
- * per resume with how many recruiters ever viewed it (each recruiter once, as in
- * {@link VisEntityVirtualResumeViewsCounter}). The key of a resume is its id in {@code vis_resume}, or its LinkedIn
+ * Virtual entity (no index of its own) whose id identifies the group of {@code jn_grouper} that counts the views of
+ * every resume in a month (since 2026-12-10, child {@code vis_viewed_resume}; one group per month, {@code monthYear}): its
+ * only child is a JSON text of counters, one key per resume with how many recruiters viewed it in the month (each
+ * recruiter once a month, the month of the {@code date} of the view, as in {@link VisEntityResumeViewsOfTheMonth}). The key of a resume is its id in {@code vis_resume}, or its LinkedIn
  * address, readable, while the address is in {@link VisEntityAllowLinkedinViewing}: the address then stands for every
  * resume that uses it. Every view of every resume writes this record, so every write is an atomic script of the
- * database ({@code JnGrouperChildPreferredCounterOnBothSidesEntityBeforeWrite}). Read by id (OQL). Its only field always
- * holds {@code resumeViews}. Cached for 1 hour.
+ * database ({@code JnGrouperChildPreferredCounterOnBothSidesEntityBeforeWrite}). Read by id (OQL). Its field
+ * {@code counter} always holds {@code resumeViews}. Cached for 1 hour.
  */
 @CcpEntityCache(3600)
 @CcpEntityFieldsTransformer(JnJsonTransformersFieldsEntityDefault.class)
@@ -39,6 +39,11 @@ public class VisEntityVirtualResumeViewsTotals {
 		@CcpEntityFieldPrimaryKey
 		@CcpJsonFieldTypeString(minLength = 1, maxLength = 50)
 		counter,
+
+		/** The {@code monthYear} field: part of the primary key, the month counted, as {@code yyyyMM} (since 2026-12-10). */
+		@CcpEntityFieldPrimaryKey
+		@CcpJsonFieldTypeString(regexValidation = "^[0-9]{4}(0[1-9]|1[0-2])$")
+		monthYear,
 		;
 	}
 
@@ -50,11 +55,14 @@ public class VisEntityVirtualResumeViewsTotals {
 	}
 
 	/**
-	 * The combination of the group: {@code {"counter": "resumeViews"}}.
+	 * The combination of the group of a month: {@code {"counter": "resumeViews", "monthYear": "yyyyMM"}}.
+	 * @param monthYear the month, as {@code yyyyMM}
 	 * @return the combination
 	 */
-	public static CcpJsonRepresentation getCombination() {
-		CcpJsonRepresentation combination = CcpOtherConstants.EMPTY_JSON.put(Fields.counter, Values.resumeViews);
+	public static CcpJsonRepresentation getCombination(String monthYear) {
+		CcpJsonRepresentation combination = CcpOtherConstants.EMPTY_JSON
+				.put(Fields.counter, Values.resumeViews)
+				.put(Fields.monthYear, monthYear);
 		return combination;
 	}
 }

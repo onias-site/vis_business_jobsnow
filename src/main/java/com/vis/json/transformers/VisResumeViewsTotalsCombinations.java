@@ -8,8 +8,9 @@ import com.ccp.decorators.CcpJsonRepresentation;
 import com.vis.entities.VisEntityVirtualResumeViewsTotals;
 
 /**
- * Produces the group of {@code VisEntityVirtualResumeViewsTotals} every view of a resume is counted in: always the same
- * combination, the single group of the totals of views of the resumes.
+ * Produces the group of {@code VisEntityVirtualResumeViewsTotals} a view of a resume is counted in: the group of the
+ * month of the view (the month of its {@code date}, the current one when it has none), so a recruiter who views the
+ * resume again in another month counts again there, as in {@code VisResumeViewsOfTheMonthCombinations}.
  */
 public class VisResumeViewsTotalsCombinations implements Function<CcpJsonRepresentation, List<CcpJsonRepresentation>>{
 	/** The single instance: the class keeps no state. */
@@ -18,12 +19,13 @@ public class VisResumeViewsTotalsCombinations implements Function<CcpJsonReprese
 	private VisResumeViewsTotalsCombinations() {}
 
 	/**
-	 * The combination of the group, whatever the view.
+	 * The combination of the group of the month of the view.
 	 * @param json the view
 	 * @return the combination
 	 */
 	public List<CcpJsonRepresentation> apply(CcpJsonRepresentation json) {
-		CcpJsonRepresentation combination = VisEntityVirtualResumeViewsTotals.getCombination();
+		String monthYear = VisResumeViewsOfTheMonthCombinations.getMonthYear(json);
+		CcpJsonRepresentation combination = VisEntityVirtualResumeViewsTotals.getCombination(monthYear);
 		return Arrays.asList(combination);
 	}
 }

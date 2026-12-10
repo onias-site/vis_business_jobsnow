@@ -46,11 +46,11 @@ public class VisResumeViewsOfTheMonthCombinations implements Function<CcpJsonRep
 	}
 
 	/**
-	 * The month of the view, as {@code yyyyMM}.
+	 * The month of the view, as {@code yyyyMM} (also the month of the totals of views, {@code VisResumeViewsTotalsCombinations}).
 	 * @param json the view
 	 * @return the month of its {@code date}, or the current month when it has none
 	 */
-	private static String getMonthYear(CcpJsonRepresentation json) {
+	static String getMonthYear(CcpJsonRepresentation json) {
 		boolean noDate = false == json.containsAllFields(VisEntityViewedResume.Fields.date);
 
 		if(noDate) {

@@ -9,7 +9,7 @@ import com.vis.entities.VisEntityJobPosting;
 
 /**
  * Runs after a job posting is inserted in {@code vis_job_posting}: counts it once for each resume its search found
- * ({@code resumeIds}) in the single group of the job postings of each resume ({@code jn_grouper}, parent
+ * ({@code resumeIds}) in the group of the current month of the job postings of each resume ({@code jn_grouper}, parent
  * {@code vis_virtual_resume_job_posting_totals}), under the id of the resume in {@code vis_resume} or, while it is in
  * {@code vis_allow_linkedin_viewing}, under its LinkedIn address ({@link VisResumeTotals#countTheJobPosting}). A refused
  * job posting is not inserted, so it does not count; a job posting saved again is not inserted again.

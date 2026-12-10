@@ -25,8 +25,8 @@ import com.vis.entities.VisEntityAllowLinkedinViewing;
 import com.vis.entities.VisEntityResume;
 
 /**
- * The rankings of the screen "Meus dados > Rankings", only for a logged-in user: the active counters of the two single groups of totals of the
- * resumes ({@link VisResumeTotalsGroup}), the views and the job postings of {@code /salvarVaga} that found each resume,
+ * The rankings of the screen "Meus dados > Rankings" ("Rankings deste mês"), only for a logged-in user: the active
+ * counters of the two groups of totals of the resumes of the current month ({@link VisResumeTotalsGroup}), the views and the job postings of {@code /salvarVaga} that found each resume,
  * read by id in a single round trip (OQL), each one from the greatest total to the smallest. The key of a row is the
  * readable LinkedIn address, when its viewing is allowed ({@code vis_allow_linkedin_viewing}), otherwise the id of the
  * resume, which reveals nothing of its owner. The inactive resumes are not in the rankings.
@@ -70,10 +70,12 @@ public class VisBusinessResumeRankings implements CcpBusiness {
 	 * @return {views: [{key, total, linkedin}], jobPostings: [...]}, each list from the greatest total to the smallest
 	 */
 	public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
+		// the groups of the current month, read once, so that the turn of the month does not split the rankings
+		String currentMonth = VisResumeTotalsGroup.getCurrentMonth();
 		VisResumeTotalsGroup[] groups = VisResumeTotalsGroup.values();
 		List<CcpJsonRepresentation> groupKeys = new ArrayList<>();
 		for (VisResumeTotalsGroup group : groups) {
-			CcpJsonRepresentation groupKey = getGroupKey(group);
+			CcpJsonRepresentation groupKey = getGroupKey(group, currentMonth);
 			groupKeys.add(groupKey);
 		}
 		CcpEntity grouper = JnGroupers.getGrouper(false);
@@ -83,7 +85,7 @@ public class VisBusinessResumeRankings implements CcpBusiness {
 		CcpEntityMetaData grouperDetails = grouper.getEntityMetaData();
 		CcpJsonRepresentation response = CcpOtherConstants.EMPTY_JSON;
 		for (VisResumeTotalsGroup group : groups) {
-			CcpJsonRepresentation groupKey = getGroupKey(group);
+			CcpJsonRepresentation groupKey = getGroupKey(group, currentMonth);
 			String groupId = JnEntityGrouper.ENTITY.calculateId(groupKey);
 			CcpJsonRepresentation foundGroup = foundGroups.getEntityRow(grouperDetails.entityName, groupId);
 			List<CcpJsonRepresentation> ranking = getRanking(foundGroup);
@@ -191,14 +193,15 @@ public class VisBusinessResumeRankings implements CcpBusiness {
 	}
 
 	/**
-	 * The key of the single group of a kind of total.
+	 * The key of the group of a kind of total in a month.
 	 * @param group the kind of total
+	 * @param monthYear the month, as {@code yyyyMM}
 	 * @return the key of the group in jn_grouper
 	 */
-	private static CcpJsonRepresentation getGroupKey(VisResumeTotalsGroup group) {
+	private static CcpJsonRepresentation getGroupKey(VisResumeTotalsGroup group, String monthYear) {
 		String parentName = group.getParentName();
 		String childName = group.getChildName();
-		String parentId = group.getParentId();
+		String parentId = group.getParentId(monthYear);
 		CcpJsonRepresentation groupKey = JnGroupers.getGroupKey(parentName, childName, parentId);
 		return groupKey;
 	}

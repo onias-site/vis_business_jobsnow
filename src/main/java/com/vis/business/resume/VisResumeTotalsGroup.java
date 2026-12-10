@@ -5,6 +5,7 @@ import java.util.Map;
 
 import com.ccp.decorators.CcpJsonRepresentation;
 import com.ccp.especifications.db.utils.entity.CcpEntity;
+import com.ccp.especifications.db.utils.entity.decorators.enums.CcpEntityExpurgableOptions;
 import com.ccp.especifications.db.utils.entity.decorators.engine.CcpEntityMetaData;
 import com.vis.entities.VisEntityJobPosting;
 import com.vis.entities.VisEntityViewedResume;
@@ -12,7 +13,7 @@ import com.vis.entities.VisEntityVirtualResumeJobPostingTotals;
 import com.vis.entities.VisEntityVirtualResumeViewsTotals;
 
 /**
- * The single groups of {@code jn_grouper} with one counter per resume, whose key is the id of the resume in
+ * The groups of {@code jn_grouper} with one counter per resume, one group per month (since 2026-12-10), whose key is the id of the resume in
  * {@code vis_resume} or, while its viewing is allowed ({@code vis_allow_linkedin_viewing}), its LinkedIn address: the
  * insert and the delete of an address replace the keys in every one of them ({@link VisResumeTotals}).
  */
@@ -27,8 +28,8 @@ public enum VisResumeTotalsGroup {
 			return VisEntityViewedResume.ENTITY;
 		}
 
-		CcpJsonRepresentation getCombination() {
-			return VisEntityVirtualResumeViewsTotals.getCombination();
+		CcpJsonRepresentation getCombination(String monthYear) {
+			return VisEntityVirtualResumeViewsTotals.getCombination(monthYear);
 		}
 	},
 	/** The job postings that found each resume ({@link VisEntityVirtualResumeJobPostingTotals}). */
@@ -41,8 +42,8 @@ public enum VisResumeTotalsGroup {
 			return VisEntityJobPosting.ENTITY;
 		}
 
-		CcpJsonRepresentation getCombination() {
-			return VisEntityVirtualResumeJobPostingTotals.getCombination();
+		CcpJsonRepresentation getCombination(String monthYear) {
+			return VisEntityVirtualResumeJobPostingTotals.getCombination(monthYear);
 		}
 	},
 	;
@@ -60,10 +61,21 @@ public enum VisResumeTotalsGroup {
 	abstract CcpEntity getChildEntity();
 
 	/**
-	 * The values of the parent of the group.
+	 * The values of the parent of the group of a month.
+	 * @param monthYear the month, as {@code yyyyMM}
 	 * @return the combination
 	 */
-	abstract CcpJsonRepresentation getCombination();
+	abstract CcpJsonRepresentation getCombination(String monthYear);
+
+	/**
+	 * The current month, as {@code yyyyMM}: the month of the group that the rankings read and that the changes of a
+	 * resume (deactivation, reactivation, delete, viewing of the LinkedIn allowed or not) reach.
+	 * @return the current month
+	 */
+	public static String getCurrentMonth() {
+		String currentMonth = CcpEntityExpurgableOptions.monthly.getFormattedDate();
+		return currentMonth;
+	}
 
 	/**
 	 * The kind of group: the name of the parent entity.
@@ -86,23 +98,25 @@ public enum VisResumeTotalsGroup {
 	}
 
 	/**
-	 * The id of the parent of the group.
+	 * The id of the parent of the group of a month.
+	 * @param monthYear the month, as {@code yyyyMM}
 	 * @return the parent id
 	 */
-	public String getParentId() {
+	public String getParentId(String monthYear) {
 		CcpEntity parentEntity = this.getParentEntity();
-		CcpJsonRepresentation combination = this.getCombination();
+		CcpJsonRepresentation combination = this.getCombination(monthYear);
 		String parentId = parentEntity.calculateId(combination);
 		return parentId;
 	}
 
 	/**
-	 * The values of the only parent, by its id, as {@code JnGroupers} receives them.
+	 * The values of the parent of the group of a month, by its id, as {@code JnGroupers} receives them.
+	 * @param monthYear the month, as {@code yyyyMM}
 	 * @return the parent
 	 */
-	public Map<String, CcpJsonRepresentation> getParents() {
-		String parentId = this.getParentId();
-		CcpJsonRepresentation combination = this.getCombination();
+	public Map<String, CcpJsonRepresentation> getParents(String monthYear) {
+		String parentId = this.getParentId(monthYear);
+		CcpJsonRepresentation combination = this.getCombination(monthYear);
 		Map<String, CcpJsonRepresentation> parents = new LinkedHashMap<>();
 		parents.put(parentId, combination);
 		return parents;
