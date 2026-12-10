@@ -32,8 +32,21 @@ final class VisSupportSaveRecruiterConversation {
 	 * @return the session with the reply
 	 */
 	static CcpJsonRepresentation reply(CcpJsonRepresentation session, JnSystemMessage message, String email) {
-		JnLanguage language = getLanguage(session);
 		CcpJsonRepresentation parameters = CcpOtherConstants.EMPTY_JSON.put(JnJsonCommonsFields.email, email);
+		CcpJsonRepresentation sessionWithReply = reply(session, message, parameters);
+		return sessionWithReply;
+	}
+
+	/**
+	 * Puts in the session the text of the item, in the language of the session (Portuguese by default), filled with the
+	 * given parameters, as the reply to the operator.
+	 * @param session the session
+	 * @param message the text
+	 * @param parameters the values shown in the text
+	 * @return the session with the reply
+	 */
+	static CcpJsonRepresentation reply(CcpJsonRepresentation session, JnSystemMessage message, CcpJsonRepresentation parameters) {
+		JnLanguage language = getLanguage(session);
 		String text = message.getMessage(language, parameters);
 		CcpJsonRepresentation sessionWithReply = session.put(JnJsonInstantMessengerFields.botReply, text);
 		return sessionWithReply;

@@ -16,7 +16,8 @@ import com.vis.business.bots.VisSupportBotCommands;
 /**
  * Configuration of {@code /deleteRecruiter <email>} ({@code /excluirRh}) in the support bot (since 2026-11-30): the
  * operator deletes a recruiter from {@code vis_recruiter} and from its twin and records them in
- * {@code vis_recruiter_unsubscribed}, in a single step and with no confirmation. Seeded by
+ * {@code vis_recruiter_unsubscribed}, in a single step and with no confirmation; since 2026-12-09 a domain deletes every
+ * recruiter of it the same way. Seeded by
  * {@code VisEntityRecruiterUnsubscribed}.
  */
 public final class VisSupportDeleteRecruiterBotConfiguration {
@@ -44,11 +45,17 @@ public final class VisSupportDeleteRecruiterBotConfiguration {
 				.portugueseNames(VisCommandNamesInPortuguese.deleteRecruiter)
 				.steps(firstStep)
 				.endMessages(endMessages)
-				.commandExplanation(commandName, JnLanguage.portuguese, "Exclui um recrutador, ativo ou inativo, e o marca como descadastrado, para que ele não receba mais o e-mail de currículos")
-				.commandExplanation(commandName, JnLanguage.english, "Deletes a recruiter, active or inactive, and marks them as unsubscribed, so that they no longer receive the e-mail of resumes")
+				.commandExplanation(commandName, JnLanguage.portuguese, "Exclui um recrutador, ativo ou inativo, e o marca como descadastrado, para que ele não receba mais o e-mail de currículos. Recebe um e-mail ou um domínio: com um domínio, exclui todos os recrutadores dele")
+				.commandExplanation(commandName, JnLanguage.english, "Deletes a recruiter, active or inactive, and marks them as unsubscribed, so that they no longer receive the e-mail of resumes. Takes an e-mail or a domain: with a domain, deletes every recruiter of it")
 				.systemMessage(VisSupportDeleteRecruiterMessages.invalidEmail
-						, "O e-mail {email} não é válido. Nenhum recrutador foi excluído."
-						, "The e-mail {email} is not valid. No recruiter was deleted.")
+						, "O texto {email} não é um e-mail nem um domínio válido. Nenhum recrutador foi excluído."
+						, "The text {email} is neither a valid e-mail nor a valid domain. No recruiter was deleted.")
+				.systemMessage(VisSupportDeleteRecruiterMessages.domainDeleted
+						, "Os {total} recrutadores do domínio {domain} foram excluídos e marcados como descadastrados."
+						, "The {total} recruiters of the domain {domain} were deleted and marked as unsubscribed.")
+				.systemMessage(VisSupportDeleteRecruiterMessages.domainWithoutRecruiters
+						, "Nenhum recrutador, ativo ou inativo, tem o domínio {domain}. Nada foi excluído."
+						, "No recruiter, active or inactive, has the domain {domain}. Nothing was deleted.")
 				.systemMessage(VisSupportDeleteRecruiterMessages.deleted
 						, "O recrutador {email} foi excluído e marcado como descadastrado."
 						, "The recruiter {email} was deleted and marked as unsubscribed.")
