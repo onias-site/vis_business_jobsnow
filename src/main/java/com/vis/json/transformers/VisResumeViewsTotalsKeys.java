@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.function.Function;
 
 import com.ccp.decorators.CcpJsonRepresentation;
-import com.vis.business.resume.VisResumeViewsTotals;
+import com.vis.business.resume.VisResumeTotals;
 import com.vis.entities.VisEntityViewedResume;
 
 /**
@@ -28,7 +28,7 @@ public class VisResumeViewsTotalsKeys implements Function<CcpJsonRepresentation,
 	 */
 	public List<String> apply(CcpJsonRepresentation json) {
 		String linkedinAddress = json.getAsString(VisEntityViewedResume.Fields.linkedin);
-		List<String> resumeIds = VisResumeViewsTotals.getResumeIds(linkedinAddress);
+		List<String> resumeIds = VisResumeTotals.getResumeIds(linkedinAddress);
 		List<String> keys = new ArrayList<>();
 		keys.add(linkedinAddress);
 		keys.addAll(resumeIds);
