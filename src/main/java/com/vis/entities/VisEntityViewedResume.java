@@ -56,6 +56,9 @@ import com.vis.json.transformers.VisViewedResumeRecruiterDomain;
 import com.vis.json.transformers.VisViewerDomainCounterCombinations;
 import com.vis.json.transformers.VisResumeViewsCounterCombinations;
 import com.vis.json.transformers.VisResumeViewsCounterKeys;
+import com.vis.json.transformers.VisResumeViewsTotalsCombinations;
+import com.vis.json.transformers.VisResumeViewsTotalsKeys;
+import com.jn.entities.decorators.engine.JnGrouperChildPreferredCounterOnBothSidesEntityBeforeWrite;
 
 /**
  * The resumes viewed by each recruiter: one record per resume ({@code linkedin}) and recruiter ({@code email}). Both
@@ -95,6 +98,11 @@ import com.vis.json.transformers.VisResumeViewsCounterKeys;
  * Since 2026-11-12 the entity has the twin {@code vis_inactive_viewed_resume}: the delete moves the view there, and the
  * daily e-mail of resumes ({@code VisBusinessSendResumesToRecruiters}) no longer sends the recruiter a resume whose view
  * of theirs is in the twin. A new save of the view brings it back from the twin.
+ * <p>
+ * Since 2026-12-10 every save also counts the view in the single group of the totals of views of the resumes
+ * ({@code jn_grouper}, parent {@code vis_virtual_resume_views_totals}): one counter per resume, each recruiter once (a
+ * history), under the id of the resume in {@code vis_resume} or, while the address is in
+ * {@code vis_allow_linkedin_viewing}, under the LinkedIn address, readable.
  */
 @CcpAfterSaveFromMainEntity(execute = {VisBusinessReactivateRecruiterWhoViewed.class}, operationHandlers = {})
 @CcpAfterInsertFromMainEntity(execute = {VisBusinessTellTheOwnerAboutTheView.class}, operationHandlers = {})
@@ -124,6 +132,10 @@ import com.vis.json.transformers.VisResumeViewsCounterKeys;
 // once (a history): {"views": n}; a view brought back from the twin is not counted again
 @CcpEntityGrouperChildCounter(value = {VisEntityVirtualResumeViewsCounter.class}, counterKeyClass = VisResumeViewsCounterKeys.class, beforeDecoratorClass = JnGrouperChildCounterOnBothSidesEntityBeforeWrite.class)
 @CcpEntityGrouperParentCombinations(parent = VisEntityVirtualResumeViewsCounter.class, value = VisResumeViewsCounterCombinations.class)
+// 2026-12-10: the single group of the totals of views of every resume, each recruiter once (a history); the key is the
+// id of the resume or, while its viewing is allowed (vis_allow_linkedin_viewing), the LinkedIn address: the group decides
+@CcpEntityGrouperChildCounter(value = {VisEntityVirtualResumeViewsTotals.class}, counterKeyClass = VisResumeViewsTotalsKeys.class, beforeDecoratorClass = JnGrouperChildPreferredCounterOnBothSidesEntityBeforeWrite.class)
+@CcpEntityGrouperParentCombinations(parent = VisEntityVirtualResumeViewsTotals.class, value = VisResumeViewsTotalsCombinations.class)
 // the views of the resumes of each ddd: the child is a JSON text with these fields of the resume, as the caller of the
 // save hands them over, and the id of the view
 @CcpEntityGrouperChild(value = {VisEntityVirtualViewedResumeDddGrouper.class}, beforeDecoratorClass = JnGrouperChildEntityBeforeWrite.class, afterDecoratorClass = JnGrouperChildEntityAfterWrite.class,
