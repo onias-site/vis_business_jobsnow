@@ -4,7 +4,6 @@ import com.ccp.decorators.CcpJsonRepresentation;
 import com.jn.business.grouper.JnBusinessGetGrouperCharts;
 import com.jn.json.fields.validation.JnGrouperChartsScreens;
 import com.jn.services.JnService;
-import com.vis.business.resume.VisBusinessResumeRankings;
 import com.vis.business.statistics.VisBusinessResumeStatisticsOfTheRegion;
 import com.vis.business.statistics.VisBusinessResumeTotals;
 
@@ -32,20 +31,6 @@ public enum VisServiceResumeStatistics implements JnService {
 
 		public Class<?> getJsonValidationClass() {
 			return VisBusinessResumeTotals.Fields.class;
-		}
-	},
-	/**
-	 * The rankings of the screen "My resume > Rankings": the totals of views and of job postings of each active resume,
-	 * read by id from their single groups in jn_grouper.
-	 */
-	GetResumeRankings{
-		public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
-			CcpJsonRepresentation response = VisBusinessResumeRankings.INSTANCE.execute(json);
-			return response;
-		}
-
-		public Class<?> getJsonValidationClass() {
-			return VisBusinessResumeRankings.Fields.class;
 		}
 	},
 	/**

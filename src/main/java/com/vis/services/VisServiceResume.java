@@ -18,6 +18,7 @@ import com.jn.utils.JnLanguage;
 import com.vis.business.bots.linkedin.VisSupportVerifyLinkedinConfirmInvalid;
 import com.jn.utils.JnDeleteKeysFromCache;
 import com.vis.business.resume.VisBusinessRefuseTheLinkedinOfAnotherResume;
+import com.vis.business.resume.VisBusinessResumeRankings;
 import com.vis.business.resume.VisBusinessSuggestTheClaims;
 import com.vis.business.resume.VisBusinessChangeResumeStatusOncePerDay;
 import com.vis.business.resume.VisBusinessDeleteResumeAndSpendTheDay;
@@ -331,6 +332,30 @@ public enum VisServiceResume implements JnService {
 		 */
 		public Class<?> getJsonValidationClass() {
 			return VisBusinessJobPostingsOfTheResume.Fields.class;
+		}
+	},
+	/**
+	 * The rankings of the screen "Meus dados > Rankings" (since 2026-12-10): the totals of views and of job postings of
+	 * each active resume, read by id from their single groups in jn_grouper. Only for a logged-in user (the path is under
+	 * {@code /resume/{email}}, validated by the session filter).
+	 */
+	GetRankings{
+		/**
+		 * Reads the two rankings.
+		 * @param json the session of the user
+		 * @return the two rankings
+		 */
+		public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
+			CcpJsonRepresentation response = VisBusinessResumeRankings.INSTANCE.execute(CcpOtherConstants.EMPTY_JSON);
+			return response;
+		}
+
+		/**
+		 * Validates the input with the key of the resume: the e-mail of the session.
+		 * @return the validation class
+		 */
+		public Class<?> getJsonValidationClass() {
+			return VisJsonFieldsResumeKey.class;
 		}
 	},
 	RegisterInterestInThePosition{

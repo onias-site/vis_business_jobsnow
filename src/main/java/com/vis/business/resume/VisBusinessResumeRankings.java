@@ -20,7 +20,7 @@ import com.jn.entities.JnEntityGrouper;
 import com.jn.utils.JnGroupers;
 
 /**
- * The rankings of the screen "Meu currículo > Rankings": the active counters of the two single groups of totals of the
+ * The rankings of the screen "Meus dados > Rankings", only for a logged-in user: the active counters of the two single groups of totals of the
  * resumes ({@link VisResumeTotalsGroup}), the views and the job postings of {@code /salvarVaga} that found each resume,
  * read by id in a single round trip (OQL), each one from the greatest total to the smallest. The key of a row is the
  * readable LinkedIn address, when its viewing is allowed ({@code vis_allow_linkedin_viewing}), otherwise the id of the
