@@ -401,27 +401,6 @@ public class VisMessages {
 	}
 
 	/**
-	 * Sends the daily report of the totals of the job postings of {@code /salvarVaga} (since 2026-12-03): the job postings
-	 * saved, the recruiters registered and the e-mails of resumes sent, of the day and of the month. Repeatable: a
-	 * second run of the job in the same day (by hand, or a retry) sends the totals of that moment instead of failing.
-	 */
-	public static class VisReportTheJobPostingTotals implements JnMessageTemplate, JnRepeatableMessage{
-		/** The single instance: the class keeps no state. */
-		public final static VisReportTheJobPostingTotals INSTANCE = new VisReportTheJobPostingTotals();
-
-		private VisReportTheJobPostingTotals() {}
-
-		/**
-		 * The values of the template are already in the json (the day, the month and the six totals).
-		 * @param json the values of the e-mail
-		 * @return the same json
-		 */
-		public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
-			return json;
-		}
-	}
-
-	/**
 	 * Sends the recruiter of a position that receives its resumes instantly the resume just saved that matches it ("Cv
 	 * recebido para a vaga", since 2026-11-24). Repeatable: one position receives several resumes a day, and what keeps
 	 * each pair once is {@code vis_position_resume_sent}.
