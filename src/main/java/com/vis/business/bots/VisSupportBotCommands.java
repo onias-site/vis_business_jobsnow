@@ -25,5 +25,7 @@ public enum VisSupportBotCommands {
 	saveSkill,
 	/** Associates or dissociates skills with an implicit knowledge, without the request of a user: the version of {@link #fixSkillHierarchy} in which the operator provides the data (since 2026-12-04). */
 	changeSkillHierarchy,
+	/** Decides whether a job posting reported by a user as fake really is (since 2026-12-10): the report accepted locks who posted it and deletes it, the report reverted locks who reported. */
+	verifyFakeJobPostingReport,
 	;
 }

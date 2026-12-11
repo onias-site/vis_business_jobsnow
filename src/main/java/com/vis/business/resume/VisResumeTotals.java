@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 import com.ccp.constants.CcpOtherConstants;
+import com.ccp.decorators.CcpFieldName;
 import com.ccp.decorators.CcpJsonRepresentation;
 import com.ccp.dependency.injection.CcpDependencyInjection;
 import com.ccp.especifications.db.crud.CcpCrud;
@@ -168,6 +169,62 @@ public class VisResumeTotals {
 			return;
 		}
 
+		Map<String, List<String>> otherKeysByKeyCounted = getKeysCounted(hashedEmails);
+		List<CcpJsonRepresentation> keyGroups = new ArrayList<>();
+		Set<Map.Entry<String, List<String>>> entries = otherKeysByKeyCounted.entrySet();
+		for (Map.Entry<String, List<String>> entry : entries) {
+			String keyCounted = entry.getKey();
+			List<String> otherKeys = entry.getValue();
+			CcpJsonRepresentation keyGroup = JnGroupers.getKeyGroup(keyCounted, otherKeys);
+			keyGroups.add(keyGroup);
+		}
+		VisResumeTotalsGroup group = VisResumeTotalsGroup.jobPostings;
+		String parentName = group.getParentName();
+		String childName = group.getChildName();
+		String currentMonth = VisResumeTotalsGroup.getCurrentMonth();
+		Map<String, CcpJsonRepresentation> parents = group.getParents(currentMonth);
+		CcpEntity grouper = JnGroupers.getGrouper(false);
+		JnGroupers.incrementPreferredCounters(grouper, parentName, childName, keyGroups, parents);
+	}
+
+	/**
+	 * Takes a deleted job posting out of the group of the job postings of the month of its saving (since 2026-12-10): 1
+	 * less for each resume it found that is still active, under the key the resume counts now (its allowed address or
+	 * its id). A key that reaches 0 leaves the group.
+	 * @param hashedEmails the SHA-1 of the e-mails of the resumes found ({@code resumeIds} of the job posting)
+	 * @param monthYear the month of the saving of the job posting, {@code yyyyMM}
+	 */
+	public static void uncountTheJobPosting(List<String> hashedEmails, String monthYear) {
+		boolean noResume = hashedEmails.isEmpty();
+
+		if(noResume) {
+			return;
+		}
+
+		Map<String, List<String>> otherKeysByKeyCounted = getKeysCounted(hashedEmails);
+		Set<String> keysCounted = otherKeysByKeyCounted.keySet();
+		CcpJsonRepresentation deltas = CcpOtherConstants.EMPTY_JSON;
+		for (String keyCounted : keysCounted) {
+			CcpFieldName keyFieldName = new CcpFieldName(keyCounted);
+			deltas = deltas.put(keyFieldName, -1);
+		}
+		VisResumeTotalsGroup group = VisResumeTotalsGroup.jobPostings;
+		String parentName = group.getParentName();
+		String childName = group.getChildName();
+		String parentId = group.getParentId(monthYear);
+		Map<String, CcpJsonRepresentation> parents = group.getParents(monthYear);
+		Map<String, CcpJsonRepresentation> deltasByParentId = Map.of(parentId, deltas);
+		CcpEntity grouper = JnGroupers.getGrouper(false);
+		JnGroupers.addToCounters(grouper, parentName, childName, deltasByParentId, parents);
+	}
+
+	/**
+	 * The key each active resume of the job posting counts under (the address when allowed, otherwise the id), with the
+	 * other keys of the same resume that the key takes over. The resumes are read in one go (union all by id).
+	 * @param hashedEmails the SHA-1 of the e-mails of the resumes
+	 * @return the other keys by key counted
+	 */
+	private static Map<String, List<String>> getKeysCounted(List<String> hashedEmails) {
 		List<CcpJsonRepresentation> resumeKeys = new ArrayList<>();
 		for (String hashedEmail : hashedEmails) {
 			CcpJsonRepresentation resumeKey = CcpOtherConstants.EMPTY_JSON.put(VisEntityResume.Fields.email, hashedEmail);
@@ -212,21 +269,7 @@ public class VisResumeTotals {
 
 			otherKeys.add(otherKey);
 		}
-		List<CcpJsonRepresentation> keyGroups = new ArrayList<>();
-		Set<Map.Entry<String, List<String>>> entries = otherKeysByKeyCounted.entrySet();
-		for (Map.Entry<String, List<String>> entry : entries) {
-			String keyCounted = entry.getKey();
-			List<String> otherKeys = entry.getValue();
-			CcpJsonRepresentation keyGroup = JnGroupers.getKeyGroup(keyCounted, otherKeys);
-			keyGroups.add(keyGroup);
-		}
-		VisResumeTotalsGroup group = VisResumeTotalsGroup.jobPostings;
-		String parentName = group.getParentName();
-		String childName = group.getChildName();
-		String currentMonth = VisResumeTotalsGroup.getCurrentMonth();
-		Map<String, CcpJsonRepresentation> parents = group.getParents(currentMonth);
-		CcpEntity grouper = JnGroupers.getGrouper(false);
-		JnGroupers.incrementPreferredCounters(grouper, parentName, childName, keyGroups, parents);
+		return otherKeysByKeyCounted;
 	}
 
 	/**

@@ -26,5 +26,7 @@ public enum VisCommandNamesInPortuguese implements CcpJsonFieldName{
 	saveSkill { public String getValue() { return "salvarHabilidade"; } },
 	/** {@code /alterarHierarquiaDeHabilidades}. */
 	changeSkillHierarchy { public String getValue() { return "alterarHierarquiaDeHabilidades"; } },
+	/** {@code /verificarDenunciaDeVagaFalsa}. */
+	verifyFakeJobPostingReport { public String getValue() { return "verificarDenunciaDeVagaFalsa"; } },
 	;
 }

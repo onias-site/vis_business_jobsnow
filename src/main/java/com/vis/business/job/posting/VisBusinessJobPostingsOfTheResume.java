@@ -26,6 +26,7 @@ import com.jn.utils.JnGroupers;
 import com.vis.business.skill.VisSkillDictionary;
 import com.vis.business.telegram.VisSkillWordsInMemory;
 import com.vis.entities.VisEntityJobPosting;
+import com.vis.entities.VisEntityJobPostingReport;
 import com.vis.entities.VisEntityResume;
 import com.vis.entities.VisEntityVirtualResumeJobPostingWeek;
 import com.vis.entities.VisEntityVirtualSkillJobPostingWeek;
@@ -60,7 +61,10 @@ public class VisBusinessJobPostingsOfTheResume implements CcpBusiness {
 
 	/** The output of the business. */
 	public static enum ResponseFields implements CcpJsonFieldName {
-		/** The job postings of the week, each one with {@code description}, {@code timestamp} and {@code id}. */
+		/**
+		 * The job postings of the week, each one with {@code description}, {@code timestamp}, {@code id} and, since
+		 * 2026-12-10, {@code postId} and {@code contactLink} (empty when the contact is not a link).
+		 */
 		jobPostings,
 	}
 
@@ -137,7 +141,8 @@ public class VisBusinessJobPostingsOfTheResume implements CcpBusiness {
 		for (String childText : children) {
 			CcpJsonRepresentation child = new CcpJsonRepresentation(childText);
 			Long saving = child.getAsLongNumber(JnJsonCommonsFields.timestamp);
-			CcpJsonRepresentation jobPosting = child.put(JnJsonCommonsFields.timestamp, saving);
+			CcpJsonRepresentation jobPostingOfTheChild = child.put(JnJsonCommonsFields.timestamp, saving);
+			CcpJsonRepresentation jobPosting = withTheReportFields(jobPostingOfTheChild);
 			String id = jobPosting.getAsString(JnJsonCommonsFields.id);
 			jobPostingsById.put(id, jobPosting);
 		}
@@ -192,13 +197,33 @@ public class VisBusinessJobPostingsOfTheResume implements CcpBusiness {
 
 			String description = stored.getAsString(VisEntityJobPosting.Fields.description);
 			Long saving = stored.getAsLongNumber(JnJsonCommonsFields.timestamp);
-			CcpJsonRepresentation jobPosting = CcpOtherConstants.EMPTY_JSON
+			CcpJsonRepresentation jobPostingOfTheSkills = CcpOtherConstants.EMPTY_JSON
 					.put(VisEntityJobPosting.Fields.description, description)
 					.put(JnJsonCommonsFields.timestamp, saving)
 					.put(JnJsonCommonsFields.id, candidateId);
+			CcpJsonRepresentation jobPosting = withTheReportFields(jobPostingOfTheSkills);
 			jobPostings.add(jobPosting);
 		}
 		return jobPostings;
+	}
+
+	/**
+	 * The job posting with what its report needs (since 2026-12-10): its {@code postId}, calculated from its text as the
+	 * entity does, and the link of its contact ({@code contactLink}), empty when the contact is not a link (then it cannot
+	 * be reported).
+	 * @param jobPosting the job posting, with its text
+	 * @return the job posting with {@code postId} and {@code contactLink}
+	 */
+	private static CcpJsonRepresentation withTheReportFields(CcpJsonRepresentation jobPosting) {
+		String description = jobPosting.getAsString(VisEntityJobPosting.Fields.description);
+		CcpJsonRepresentation text = CcpOtherConstants.EMPTY_JSON.put(VisEntityJobPosting.Fields.description, description);
+		CcpJsonRepresentation textWithTheId = VisEntityJobPosting.ENTITY.getJsonWithHandledPrimaryKey(text);
+		String postId = textWithTheId.getAsString(VisEntityJobPosting.Fields.postId);
+		String contactLink = VisJobPostingContactLink.find(description);
+		CcpJsonRepresentation jobPostingWithTheReportFields = jobPosting
+				.put(VisEntityJobPosting.Fields.postId, postId)
+				.put(VisEntityJobPostingReport.Fields.contactLink, contactLink);
+		return jobPostingWithTheReportFields;
 	}
 
 	/**

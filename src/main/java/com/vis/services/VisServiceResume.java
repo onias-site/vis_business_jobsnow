@@ -1,5 +1,8 @@
 package com.vis.services;
 
+import com.vis.business.job.posting.VisBusinessReportTheJobPosting;
+import com.vis.business.job.posting.VisBusinessSaveTheJobPostingOfTheUser;
+
 import java.util.List;
 
 import com.ccp.business.CcpBusiness;
@@ -477,6 +480,55 @@ public enum VisServiceResume implements JnService {
 		 */
 		public Class<?> getJsonValidationClass() {
 			return VisBusinessSuggestTheClaims.Fields.class;
+		}
+	},
+	/**
+	 * Saves a job posting posted by the logged-in user on the screen of the rankings ("Como influenciar neste ranking?",
+	 * since 2026-12-10), almost as {@code /salvarVaga} does, with a link as the only contact accepted
+	 * ({@link VisBusinessSaveTheJobPostingOfTheUser}). A user locked for the month answers 429, a text of another size 400
+	 * and a text whose contact is not a link 422.
+	 */
+	SaveJobPosting{
+		/**
+		 * Saves the job posting.
+		 * @param json the session of the user and the text
+		 * @return an empty json
+		 */
+		public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
+			VisBusinessSaveTheJobPostingOfTheUser.INSTANCE.execute(json);
+			return CcpOtherConstants.EMPTY_JSON;
+		}
+
+		/**
+		 * Validates the input: the e-mail of the session and the text.
+		 * @return the validation class
+		 */
+		public Class<?> getJsonValidationClass() {
+			return VisBusinessSaveTheJobPostingOfTheUser.Fields.class;
+		}
+	},
+	/**
+	 * Reports a job posting of the tab of the job postings of the resume as fake (since 2026-12-10,
+	 * {@link VisBusinessReportTheJobPosting}): the support operator gets a ticket. A user locked for the month answers
+	 * 429, a job posting that no longer exists 404 and one whose contact is not a link 422.
+	 */
+	ReportJobPosting{
+		/**
+		 * Reports the job posting.
+		 * @param json the session of the user, the job posting and why
+		 * @return an empty json
+		 */
+		public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
+			VisBusinessReportTheJobPosting.INSTANCE.execute(json);
+			return CcpOtherConstants.EMPTY_JSON;
+		}
+
+		/**
+		 * Validates the input: the e-mail of the session, the job posting and why.
+		 * @return the validation class
+		 */
+		public Class<?> getJsonValidationClass() {
+			return VisBusinessReportTheJobPosting.Fields.class;
 		}
 	},
 	;

@@ -35,6 +35,8 @@ import com.jn.entities.fields.transformers.JnJsonTransformersFieldsEntityDefault
 import com.vis.business.bots.job.posting.VisSupportSaveJobPostingBotConfiguration;
 import com.vis.business.job.posting.VisBusinessChooseThePublishingMinuteOfTheJobPosting;
 import com.vis.business.job.posting.VisBusinessCountTheJobPostingInTheResumeTotals;
+import com.vis.business.job.posting.VisBusinessUncountTheJobPostingInTheResumeTotals;
+import com.ccp.especifications.db.utils.entity.decorators.annotations.operations.CcpAfterDeleteFromMainEntity;
 import com.vis.business.resume.VisBusinessTellTheOwnersAboutTheJobPosting;
 import com.ccp.especifications.db.utils.entity.decorators.annotations.operations.CcpAfterInsertFromMainEntity;
 import com.vis.business.job.posting.VisBusinessFindTheMostCoveredSkills;
@@ -130,6 +132,11 @@ import com.vis.json.transformers.VisJsonTransformerJobPostingId;
 // resume found in the group of the month of the job postings of each resume (by the id of the resume, or by its LinkedIn while
 // it is in vis_allow_linkedin_viewing): only on the insert, so the refused job postings do not count
 @CcpAfterInsertFromMainEntity(execute = {VisBusinessTellTheOwnersAboutTheJobPosting.class, VisBusinessCountTheJobPostingInTheResumeTotals.class}, operationHandlers = {})
+// since 2026-12-10 the delete of a job posting (a report of a fake job posting accepted by the support operator) takes it
+// out of every group: the decorators of the groups take it out of the groups of the minute, of the resumes and of the
+// skills and correct the counters of the day and of the month; this business takes its counts out of the group of the
+// month of the job postings of each resume found
+@CcpAfterDeleteFromMainEntity(execute = {VisBusinessUncountTheJobPostingInTheResumeTotals.class}, operationHandlers = {})
 // one group per minute of publishing (since 2026-12-03; per hour until then), chosen before the save and kept in the
 // record: the child is a JSON text with the text of the job posting and its id
 @CcpEntityGrouperChild(value = {VisEntityVirtualJobPostingMinute.class}, beforeDecoratorClass = JnGrouperChildEntityBeforeWrite.class, afterDecoratorClass = JnGrouperChildEntityAfterWrite.class,
@@ -262,6 +269,14 @@ public class VisEntityJobPosting implements CcpEntityConfigurator {
 		 */
 		@CcpJsonFieldTypeNumber
 		publishingMinute,
+
+		/**
+		 * The {@code posterEmail} field (since 2026-12-10): the SHA-1 of the e-mail of the user who posted the job posting on
+		 * the screen of the rankings, absent in the job postings of {@code /salvarVaga}. A report of the job posting
+		 * accepted by the support operator locks this user for the month in {@code vis_job_posting_locked}.
+		 */
+		@CcpJsonFieldTypeString(minLength = 1, maxLength = 41, regexValidation = "^-?[0-9a-fA-F]+$")
+		posterEmail,
 		;
 	}
 }
