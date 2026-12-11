@@ -30,6 +30,7 @@ import com.vis.business.recruiter.resumes.VisBusinessSendResumesToRecruiters;
 import com.vis.business.recruiter.resumes.VisRecruiterResumesFields;
 import com.vis.business.recruiter.resumes.VisRecruiterResumesSystemParameters;
 import com.vis.business.recruiter.resumes.VisRecruiterResumesTexts;
+import com.vis.business.job.posting.VisBusinessBuildTheCandidateJobPostingsEmail;
 import com.vis.messages.VisMessages;
 
 /**
@@ -201,6 +202,7 @@ public class VisEntityRecruiterResumes implements CcpEntityConfigurator {
 		List<CcpBulkItem> invitationSeeds = this.getInvitationSeeds();
 		List<CcpBulkItem> systemParameterItems = VisRecruiterResumesSystemParameters.getSeeds();
 		List<CcpBulkItem> jobPostingSeeds = this.getJobPostingSeeds();
+		List<CcpBulkItem> candidateJobPostingsSeeds = this.getCandidateJobPostingsSeeds();
 
 		List<CcpBulkItem> firstRecords = new ArrayList<>(templateItems);
 		firstRecords.addAll(parametersItems);
@@ -208,6 +210,7 @@ public class VisEntityRecruiterResumes implements CcpEntityConfigurator {
 		firstRecords.addAll(invitationSeeds);
 		firstRecords.addAll(systemParameterItems);
 		firstRecords.addAll(jobPostingSeeds);
+		firstRecords.addAll(candidateJobPostingsSeeds);
 		return firstRecords;
 	}
 
@@ -283,6 +286,107 @@ public class VisEntityRecruiterResumes implements CcpEntityConfigurator {
 		List<CcpBulkItem> jobPostingSeeds = new ArrayList<>(templateItems);
 		jobPostingSeeds.addAll(parametersItems);
 		return jobPostingSeeds;
+	}
+
+	/**
+	 * The template and the sending parameters of the monthly e-mail of the job postings to the candidates (since
+	 * 2026-12-11, {@code VisNotifyCandidateAboutJobPostingsOfTheWeek}): the opening with the links to the tab
+	 * {@code posts} and to the resume, the cards of {@code VisBusinessBuildTheCandidateJobPostingsEmail}, the button "see
+	 * all" when there are more than 10, and the links to the user bot and to the group of the job postings. The links to
+	 * the front come from {@code frontendUrl} of the json of the sending, not from the parameters: the process passes it.
+	 * @return the seed records
+	 */
+	public List<CcpBulkItem> getCandidateJobPostingsSeeds() {
+		String templateId = VisMessages.VisNotifyCandidateAboutJobPostingsOfTheWeek.class.getName();
+		String oniasLinkedin = "{" + VisRecruiterResumesFields.oniasLinkedin + "}";
+		String frontendUrl = "{" + VisRecruiterResumesFields.frontendUrl + "}";
+		String total = "{" + VisBusinessBuildTheCandidateJobPostingsEmail.Fields.totalJobPostings + "}";
+		String list = "{" + VisBusinessBuildTheCandidateJobPostingsEmail.Fields.jobPostingsList + "}";
+		String seeAll = "{" + VisBusinessBuildTheCandidateJobPostingsEmail.Fields.seeAllJobPostings + "}";
+		String tabLink = frontendUrl + "/meus-dados/vagas?tab=posts";
+		String resumeLink = frontendUrl + "/meus-dados/meu-curriculo";
+		String userBotLink = CandidateJobPostingsLinks.USER_BOT.getValue();
+		String groupLink = CandidateJobPostingsLinks.JOB_POSTINGS_GROUP.getValue();
+		String start = CandidateJobPostingsHtml.START.getValue();
+		String paragraph = CandidateJobPostingsHtml.PARAGRAPH.getValue();
+		String link = CandidateJobPostingsHtml.LINK.getValue();
+		String box = CandidateJobPostingsHtml.BOX.getValue();
+		String title = CandidateJobPostingsHtml.TITLE.getValue();
+		String end = CandidateJobPostingsHtml.END.getValue();
+
+		String portugueseMessage = start
+				+ "<p " + paragraph + ">Olá, aqui é o <a href=\"" + oniasLinkedin + "\" target=\"_blank\" " + link + ">Onias</a>, se você for à "
+				+ "<a href=\"" + tabLink + "\" target=\"_blank\" " + link + ">nossa listagem de vagas</a> verá o seguinte (caso já tenha cadastrado o seu currículo "
+				+ "<a href=\"" + resumeLink + "\" target=\"_blank\" " + link + ">aqui</a>):</p>"
+				+ "<h2 " + title + ">" + total + " vagas encontradas na última semana para o seu currículo</h2>"
+				+ list + seeAll
+				+ "<div " + box + ">"
+				+ "<p " + paragraph + ">Caso queira ser notificado no exato momento em que encontrarmos uma vaga aderente ao seu perfil, basta "
+				+ "<a href=\"" + userBotLink + "\" target=\"_blank\" " + link + ">clicar aqui</a>.</p>"
+				+ "<p " + paragraph + ">Caso queira ver todas as nossas quase 200 vagas diárias, <a href=\"" + groupLink + "\" target=\"_blank\" " + link + ">clique aqui</a>.</p>"
+				+ "</div>"
+				+ JnEmailFooter.portuguese.getValue()
+				+ end;
+		String englishMessage = start
+				+ "<p " + paragraph + ">Hello, this is <a href=\"" + oniasLinkedin + "\" target=\"_blank\" " + link + ">Onias</a>. If you go to "
+				+ "<a href=\"" + tabLink + "\" target=\"_blank\" " + link + ">our list of jobs</a> you will see the following (in case you have already registered your resume "
+				+ "<a href=\"" + resumeLink + "\" target=\"_blank\" " + link + ">here</a>):</p>"
+				+ "<h2 " + title + ">" + total + " jobs found last week for your resume</h2>"
+				+ list + seeAll
+				+ "<div " + box + ">"
+				+ "<p " + paragraph + ">If you want to be notified the very moment we find a job that matches your profile, just "
+				+ "<a href=\"" + userBotLink + "\" target=\"_blank\" " + link + ">click here</a>.</p>"
+				+ "<p " + paragraph + ">If you want to see all of our almost 200 daily jobs, <a href=\"" + groupLink + "\" target=\"_blank\" " + link + ">click here</a>.</p>"
+				+ "</div>"
+				+ JnEmailFooter.english.getValue()
+				+ end;
+
+		CcpJsonRepresentation templateWithTemplateId = CcpOtherConstants.EMPTY_JSON
+				.put(JnJsonCommonsFields.templateId, templateId);
+		CcpJsonRepresentation portugueseTemplate = templateWithTemplateId
+				.put(JnJsonCommonsFields.language, JnLanguage.portuguese)
+				.put(JnJsonCommonsFields.subject, "Veja gratuitamente as " + total + " vagas encontradas na última semana para o seu currículo.")
+				.put(JnJsonCommonsFields.message, portugueseMessage);
+		CcpJsonRepresentation englishTemplate = templateWithTemplateId
+				.put(JnJsonCommonsFields.language, JnLanguage.english)
+				.put(JnJsonCommonsFields.subject, "See for free the " + total + " jobs found last week for your resume.")
+				.put(JnJsonCommonsFields.message, englishMessage);
+
+		String sender = Parameters.SENDER.getValue();
+		String oniasLinkedinAddress = Parameters.ONIAS_LINKEDIN.getValue();
+		CcpJsonRepresentation parameters = CcpOtherConstants.EMPTY_JSON
+				.put(JnJsonCommonsFields.sender, sender)
+				.put(JnJsonCommonsFields.subjectType, templateId)
+				.put(JnJsonCommonsFields.templateId, templateId)
+				.addToItem(JnJsonCommonsFields.moreParameters, VisRecruiterResumesFields.oniasLinkedin, oniasLinkedinAddress);
+
+		List<CcpBulkItem> templateItems = CcpEntityConfigurator.super.toCreateBulkItems(JnEntityEmailTemplateMessage.ENTITY, portugueseTemplate, englishTemplate);
+		List<CcpBulkItem> parametersItems = CcpEntityConfigurator.super.toCreateBulkItems(JnEntityEmailParametersToSend.ENTITY, parameters);
+		List<CcpBulkItem> candidateJobPostingsSeeds = new ArrayList<>(templateItems);
+		candidateJobPostingsSeeds.addAll(parametersItems);
+		return candidateJobPostingsSeeds;
+	}
+
+	/** The addresses of Telegram of the monthly e-mail of the job postings to the candidates. */
+	static enum CandidateJobPostingsLinks implements CcpJsonFieldName {
+		USER_BOT { public String getValue() { return "https://t.me/onias_site_user_prd_bot"; } },
+		JOB_POSTINGS_GROUP { public String getValue() { return "https://t.me/joinchat/q_PRgF_18n00NjEx"; } },
+	}
+
+	/** The frame of the monthly e-mail of the job postings to the candidates, with inline styles. */
+	static enum CandidateJobPostingsHtml implements CcpJsonFieldName {
+		START { public String getValue() { return "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"></head>"
+				+ "<body style=\"margin:0;padding:0;background:#f3f5f9;\">"
+				+ "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#f3f5f9;\"><tr><td align=\"center\" style=\"padding:24px 12px;\">"
+				+ "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:640px;background:#ffffff;border-radius:12px;"
+				+ "font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1f2937;\">"
+				+ "<tr><td style=\"background:#0f2a5c;border-radius:12px 12px 0 0;padding:20px 28px;font-size:22px;font-weight:700;color:#ffffff;letter-spacing:0.02em;\">Onias.Site</td></tr>"
+				+ "<tr><td style=\"padding:28px;\">"; } },
+		PARAGRAPH { public String getValue() { return "style=\"margin:0 0 14px 0;font-size:15px;line-height:1.6;color:#1f2937;\""; } },
+		TITLE { public String getValue() { return "style=\"margin:24px 0 16px 0;font-size:18px;line-height:1.4;color:#0f172a;\""; } },
+		LINK { public String getValue() { return "style=\"color:#1f6feb;font-weight:600;text-decoration:none;\""; } },
+		BOX { public String getValue() { return "style=\"margin:8px 0 8px 0;padding:18px 20px 4px 20px;background:#eef4ff;border-radius:8px;\""; } },
+		END { public String getValue() { return "</td></tr></table></td></tr></table></body></html>"; } },
 	}
 
 	/**

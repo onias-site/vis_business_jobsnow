@@ -108,7 +108,9 @@ public class VisBusinessJobPostingsOfTheResume implements CcpBusiness {
 		Integer week = groupOfTheWeek.getAsIntegerNumber(VisEntityVirtualResumeJobPostingWeek.Fields.week);
 		Map<String, CcpJsonRepresentation> jobPostingsById = getJobPostingsFoundBySearch(groupOfTheWeek);
 		Set<String> alreadyFound = jobPostingsById.keySet();
-		List<CcpJsonRepresentation> jobPostingsOfTheSkills = getJobPostingsOfTheSkills(resume, year, week, alreadyFound);
+		Set<String> skillsAndParents = getSkillsAndParents(resume);
+		Set<String> skillsOfTheResume = getSkillsOfTheResume(resume);
+		List<CcpJsonRepresentation> jobPostingsOfTheSkills = getJobPostingsOfTheSkills(skillsAndParents, skillsOfTheResume, year, week, alreadyFound);
 		for (CcpJsonRepresentation jobPostingOfTheSkills : jobPostingsOfTheSkills) {
 			String id = jobPostingOfTheSkills.getAsString(JnJsonCommonsFields.id);
 			jobPostingsById.put(id, jobPostingOfTheSkills);
@@ -132,7 +134,7 @@ public class VisBusinessJobPostingsOfTheResume implements CcpBusiness {
 	 * @param groupOfTheWeek the year, the week and the id of the resume
 	 * @return the job postings, by id
 	 */
-	private static Map<String, CcpJsonRepresentation> getJobPostingsFoundBySearch(CcpJsonRepresentation groupOfTheWeek) {
+	static Map<String, CcpJsonRepresentation> getJobPostingsFoundBySearch(CcpJsonRepresentation groupOfTheWeek) {
 		String parentId = VisEntityVirtualResumeJobPostingWeek.ENTITY.calculateId(groupOfTheWeek);
 		String parentName = VisEntityVirtualResumeJobPostingWeek.ENTITY.getEntityMetaData().entityName;
 		String childName = VisEntityJobPosting.ENTITY.getEntityMetaData().entityName;
@@ -152,14 +154,14 @@ public class VisBusinessJobPostingsOfTheResume implements CcpBusiness {
 	/**
 	 * The job postings of the week in the groups of the skills of the resume and of their parents whose required skills the
 	 * resume has, apart from the ones already found: the groups read by id in one round trip, then the job postings by id.
-	 * @param resume the resume, as stored
+	 * @param skillsAndParents the skills of the resume and their parents, in upper case: the groups to read
+	 * @param skillsOfTheResume the skills the search of resumes compares, in upper case
 	 * @param year the year of the week
 	 * @param week the number of the week
 	 * @param alreadyFound the ids of the job postings already in the answer
 	 * @return the job postings, each one with {@code description}, {@code timestamp} and {@code id}
 	 */
-	private static List<CcpJsonRepresentation> getJobPostingsOfTheSkills(CcpJsonRepresentation resume, Integer year, Integer week, Set<String> alreadyFound) {
-		Set<String> skillsAndParents = getSkillsAndParents(resume);
+	static List<CcpJsonRepresentation> getJobPostingsOfTheSkills(Set<String> skillsAndParents, Set<String> skillsOfTheResume, Integer year, Integer week, Set<String> alreadyFound) {
 		List<String> parentIds = new ArrayList<>();
 		for (String skill : skillsAndParents) {
 			CcpJsonRepresentation groupOfTheSkill = CcpOtherConstants.EMPTY_JSON
@@ -183,7 +185,6 @@ public class VisBusinessJobPostingsOfTheResume implements CcpBusiness {
 		}
 		candidateIds.removeAll(alreadyFound);
 		CcpJsonRepresentation jobPostingsById = VisEntityJobPosting.ENTITY.getEntityMetaData().getMultipleByRecordIds(candidateIds);
-		Set<String> skillsOfTheResume = getSkillsOfTheResume(resume);
 		VisSkillWordsInMemory words = VisSkillDictionary.getWords();
 		List<CcpJsonRepresentation> jobPostings = new ArrayList<>();
 		for (String candidateId : candidateIds) {
@@ -232,7 +233,7 @@ public class VisBusinessJobPostingsOfTheResume implements CcpBusiness {
 	 * @param resume the resume, as stored
 	 * @return the skills and their parents
 	 */
-	private static Set<String> getSkillsAndParents(CcpJsonRepresentation resume) {
+	static Set<String> getSkillsAndParents(CcpJsonRepresentation resume) {
 		List<CcpJsonRepresentation> skillItems = resume.getAsJsonList(VisEntityResume.Fields.skill);
 		Set<String> skillsAndParents = new LinkedHashSet<>();
 		for (CcpJsonRepresentation skillItem : skillItems) {
@@ -254,7 +255,7 @@ public class VisBusinessJobPostingsOfTheResume implements CcpBusiness {
 	 * @param resume the resume, as stored
 	 * @return the skills of the resume
 	 */
-	private static Set<String> getSkillsOfTheResume(CcpJsonRepresentation resume) {
+	static Set<String> getSkillsOfTheResume(CcpJsonRepresentation resume) {
 		CcpJsonRepresentation childField = VisResumeSkillsFromResumeChildField.INSTANCE.apply(resume);
 		List<String> skills = childField.getAsStringList(VisEntityResume.Fields.skill);
 		Set<String> skillsOfTheResume = new LinkedHashSet<>();

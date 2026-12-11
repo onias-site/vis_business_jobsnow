@@ -463,6 +463,29 @@ public class VisMessages {
 	}
 
 	/**
+	 * The monthly e-mail of the job postings to the candidates (since 2026-12-11): the job postings of the last 7 days the
+	 * tab {@code posts} shows to the owner of a resume of the platform, or that the old registration of a candidate of the
+	 * legacy index without a resume would find, the first 10 of them, sent on the 1st of each month to whoever has at
+	 * least 2. Repeatable for the "already sent" rule, which lasts a day: what keeps it once a month is the control file of
+	 * the process, and a preview must not refuse the sending.
+	 */
+	public static class VisNotifyCandidateAboutJobPostingsOfTheWeek implements JnMessageTemplate, JnRepeatableMessage{
+		/** The single instance: the class keeps no state. */
+		public final static VisNotifyCandidateAboutJobPostingsOfTheWeek INSTANCE = new VisNotifyCandidateAboutJobPostingsOfTheWeek();
+
+		private VisNotifyCandidateAboutJobPostingsOfTheWeek() {}
+
+		/**
+		 * The values of the template are already in the json (the total, the cards, the link "see all", the front).
+		 * @param json the values of the e-mail
+		 * @return the same json
+		 */
+		public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
+			return json;
+		}
+	}
+
+	/**
 	 * Tells the owner of a resume, through the user bot, that the support confirmed as invalid the LinkedIn address
 	 * reported by a recruiter (since 2026-11-12): the records of {@code vis_resume_message} of the kind
 	 * {@code invalidLinkedinAddress}.
