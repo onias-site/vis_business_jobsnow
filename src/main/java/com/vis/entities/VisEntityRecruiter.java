@@ -40,7 +40,9 @@ import com.ccp.json.validations.fields.annotations.type.CcpJsonFieldTypeNumberUn
 import com.ccp.json.validations.fields.annotations.type.CcpJsonFieldTypeString;
 import com.ccp.json.validations.global.engine.CcpJsonValidationError;
 import com.jn.db.bulk.JnExecuteBulkOperation;
+import com.jn.entities.JnEntityDataExclusionRequestPending;
 import com.jn.entities.JnEntityWriteEventSubscribers;
+import com.vis.business.data.exclusion.VisBusinessDeleteTheDataOfTheEmailFromVis;
 import com.jn.entities.decorators.engine.JnGrouperChildCurrentCounterEntityBeforeWrite;
 import com.jn.entities.decorators.engine.JnGrouperChildFieldEntityAfterWrite;
 import com.jn.entities.decorators.engine.JnGrouperChildFieldEntityBeforeWrite;
@@ -230,7 +232,8 @@ public class VisEntityRecruiter implements CcpEntityConfigurator {
 	 * (the id of the document), normalized by {@link VisBusinessPrepareRecruiter}, once each (an e-mail in both indices
 	 * is written once), with the source {@code legacy}. An e-mail that is not a valid address is left out. Plus the groups
 	 * of the initials of the domains in {@code jn_grouper} (the seed is a bulk, which the decorator does not see) and the
-	 * subscription of {@link VisBusinessSaveRecruiterFromLoginAnswers} to the save of {@code js_login_answers}.
+	 * subscription of {@link VisBusinessSaveRecruiterFromLoginAnswers} to the save of {@code js_login_answers}, and the one of
+	 * {@link VisBusinessDeleteTheDataOfTheEmailFromVis} to the delete of {@code jn_data_exclusion_request_pending}.
 	 * @return the seed records
 	 */
 	public List<CcpBulkItem> getFirstRecordsToInsert() {
@@ -265,6 +268,8 @@ public class VisEntityRecruiter implements CcpEntityConfigurator {
 		List<CcpBulkItem> legacyRecruiters = CcpEntityConfigurator.super.toCreateBulkItems(ENTITY, recruitersArray);
 		List<CcpBulkItem> loginAnswersSubscription = JnEntityWriteEventSubscribers.getSeeds(ListenedEntities.js_login_answers, CcpEntityDecoratorOperationType.save, VisBusinessSaveRecruiterFromLoginAnswers.class);
 		List<CcpBulkItem> emailSuppressedSubscription = JnEntityWriteEventSubscribers.getSeeds(ListenedEntities.jn_email_suppressed, CcpEntityDecoratorOperationType.insert, VisBusinessInactivateSuppressedRecruiter.class);
+		// the exclusion of the data of an e-mail confirmed by its owner (since 2026-12-14)
+		List<CcpBulkItem> dataExclusionSubscription = JnEntityWriteEventSubscribers.getSeeds(JnEntityDataExclusionRequestPending.ENTITY, CcpEntityDecoratorOperationType.delete, VisBusinessDeleteTheDataOfTheEmailFromVis.class);
 		VisRecruiterDomainGroups domainGroups = new VisRecruiterDomainGroups(recruiters);
 		List<CcpBulkItem> groups = domainGroups.getItemsToCreateGroups();
 		VisRecruiterSourceCounts sourceCounts = new VisRecruiterSourceCounts(recruiters);
@@ -277,6 +282,7 @@ public class VisEntityRecruiter implements CcpEntityConfigurator {
 		firstRecords.addAll(domainCounters);
 		firstRecords.addAll(loginAnswersSubscription);
 		firstRecords.addAll(emailSuppressedSubscription);
+		firstRecords.addAll(dataExclusionSubscription);
 		return firstRecords;
 	}
 }
