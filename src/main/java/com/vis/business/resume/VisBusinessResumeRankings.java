@@ -1,5 +1,6 @@
 package com.vis.business.resume;
 
+import com.vis.json.fields.validation.VisJsonFieldsResumeKey;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -57,11 +58,11 @@ public class VisBusinessResumeRankings implements CcpBusiness {
 	private VisBusinessResumeRankings() {}
 
 	/**
-	 * The validation of the input: nothing comes in.
-	 * @return the validation class
+	 * The validation of the input: the e-mail of the user, which the session puts in the request.
+	 * @return the key of the resume
 	 */
 	public Class<?> getJsonValidationClass() {
-		return Fields.class;
+		return VisJsonFieldsResumeKey.class;
 	}
 
 	/**

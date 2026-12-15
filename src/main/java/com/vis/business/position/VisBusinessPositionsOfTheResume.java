@@ -84,6 +84,14 @@ public class VisBusinessPositionsOfTheResume implements CcpBusiness {
 
 	private VisBusinessPositionsOfTheResume() {}
 
+	/**
+	 * The validation of the input (the one of the endpoint, which calls this business directly since 2026-12-14).
+	 * @return the fields of the input
+	 */
+	public Class<?> getJsonValidationClass() {
+		return Fields.class;
+	}
+
 	public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
 		String email = json.getAsString(Fields.email);
 		CcpJsonRepresentation resumeKey = CcpOtherConstants.EMPTY_JSON.put(VisEntityResume.Fields.email, email);

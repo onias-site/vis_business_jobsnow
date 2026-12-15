@@ -74,6 +74,14 @@ public class VisBusinessJobPostingsOfTheResume implements CcpBusiness {
 	private VisBusinessJobPostingsOfTheResume() {}
 
 	/**
+	 * The validation of the input (the one of the endpoint, which calls this business directly since 2026-12-14).
+	 * @return the fields of the input
+	 */
+	public Class<?> getJsonValidationClass() {
+		return Fields.class;
+	}
+
+	/**
 	 * Lists the job postings of the week of the resume.
 	 * @param json the candidate
 	 * @return the year and the number of the week and its job postings, the newest first

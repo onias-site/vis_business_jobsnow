@@ -1,5 +1,6 @@
 package com.vis.business.job.posting;
 
+import com.vis.business.resume.filter.VisBusinessSearchResumesByTheFilter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -20,7 +21,6 @@ import com.vis.json.fields.validation.VisJsonFieldsPositionSkills;
 import com.vis.json.fields.validation.VisJsonFieldsResumeFilter;
 import com.vis.json.fields.validation.VisPositionSkillCategories;
 import com.vis.json.fields.validation.VisPositionSkillTypes;
-import com.vis.services.VisServiceResumeFilter;
 
 /**
  * Fourth business before the save of {@code vis_job_posting} (since 2026-11-26; the third one until 2026-11-27): the
@@ -80,7 +80,7 @@ public class VisBusinessSaveTheResumeFilterOfTheJobPosting implements CcpBusines
 		}
 
 		CcpJsonRepresentation filters = getFilters(possibleSkills);
-		CcpJsonRepresentation count = VisServiceResumeFilter.SearchResumes.execute(filters);
+		CcpJsonRepresentation count = VisBusinessSearchResumesByTheFilter.INSTANCE.execute(filters);
 		String idOfTheFilters = count.getAsString(JnJsonCommonsFields.id);
 		String description = json.getAsString(VisEntityJobPosting.Fields.description);
 		String filterId = getIdOfTheDescription(idOfTheFilters, description);

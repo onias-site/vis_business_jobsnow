@@ -21,19 +21,12 @@ import com.jn.utils.JnLanguage;
 import com.vis.business.bots.linkedin.VisSupportVerifyLinkedinConfirmInvalid;
 import com.jn.utils.JnDeleteKeysFromCache;
 import com.vis.business.resume.VisBusinessRefuseTheLinkedinOfAnotherResume;
-import com.vis.business.resume.VisBusinessResumeRankings;
-import com.vis.business.resume.VisBusinessCompareTheSkillsWithTheRankedResume;
 import com.vis.business.resume.VisBusinessChangeTheLinkedinViewing;
 import com.vis.business.resume.VisLinkedinViewingChanges;
-import com.vis.business.resume.VisBusinessSuggestTheClaims;
 import com.vis.business.resume.VisBusinessChangeResumeStatusOncePerDay;
 import com.vis.business.resume.VisBusinessDeleteResumeAndSpendTheDay;
 import com.vis.business.resume.VisBusinessRefuseResumeNotFound;
 import com.vis.business.resume.VisBusinessRefuseResumeUpdateAlreadyRunToday;
-import com.vis.business.job.posting.VisBusinessJobPostingsOfTheResume;
-import com.vis.business.position.VisBusinessPositionsOfTheResume;
-import com.vis.business.position.VisBusinessRegisterInterestInThePosition;
-import com.vis.business.resume.VisBusinessResumeViewersOfTheMonth;
 import com.vis.business.resume.VisBusinessSaveResumeAndSpendTheUpdate;
 import com.vis.entities.VisEntityResumeLinkedin;
 import com.vis.entities.VisEntityResume;
@@ -278,118 +271,6 @@ public enum VisServiceResume implements JnService {
 			return VisEntityResume.Fields.class;
 		}
 	},
-	/** The domains of the recruiters who viewed the resume of the candidate logged in, in a month (the screen "Quem me viu"). */
-	GetViewersOfTheMonth{
-		/**
-		 * Counts the recruiters of each domain who viewed the resume in the month.
-		 * @param json the candidate and the month ({@code yyyyMM})
-		 * @return the month and the views of each domain
-		 */
-		public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
-			CcpJsonRepresentation response = VisBusinessResumeViewersOfTheMonth.INSTANCE.execute(json);
-			return response;
-		}
-
-		/**
-		 * Validates the input with the fields of the business.
-		 * @return the validation class
-		 */
-		public Class<?> getJsonValidationClass() {
-			return VisBusinessResumeViewersOfTheMonth.Fields.class;
-		}
-	},
-	/** The positions open to the candidates that the resume of the candidate logged in satisfies (screen "Minhas vagas"). */
-	GetPositions{
-		/**
-		 * Lists the positions of the resume.
-		 * @param json the candidate
-		 * @return the positions, with the fields shown to the candidate
-		 */
-		public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
-			CcpJsonRepresentation response = VisBusinessPositionsOfTheResume.INSTANCE.execute(json);
-			return response;
-		}
-
-		/**
-		 * Validates the input with the fields of the business.
-		 * @return the validation class
-		 */
-		public Class<?> getJsonValidationClass() {
-			return VisBusinessPositionsOfTheResume.Fields.class;
-		}
-	},
-	/**
-	 * The job postings of {@code /saveJobPosting} of the current week whose search found the resume of the candidate logged
-	 * in (screen "Minhas vagas", tab {@code posts}, since 2026-12-01).
-	 */
-	GetJobPostings{
-		/**
-		 * Lists the job postings of the week of the resume.
-		 * @param json the candidate
-		 * @return the year and the number of the week and its job postings
-		 */
-		public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
-			CcpJsonRepresentation response = VisBusinessJobPostingsOfTheResume.INSTANCE.execute(json);
-			return response;
-		}
-
-		/**
-		 * Validates the input with the fields of the business.
-		 * @return the validation class
-		 */
-		public Class<?> getJsonValidationClass() {
-			return VisBusinessJobPostingsOfTheResume.Fields.class;
-		}
-	},
-	/**
-	 * The rankings of the screen "Meus dados > Rankings" (since 2026-12-10): the totals of views and of job postings of
-	 * each active resume, read by id from their single groups in jn_grouper. Only for a logged-in user (the path is under
-	 * {@code /resume/{email}}, validated by the session filter).
-	 */
-	GetRankings{
-		/**
-		 * Reads the two rankings.
-		 * @param json the session of the user
-		 * @return the two rankings
-		 */
-		public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
-			CcpJsonRepresentation response = VisBusinessResumeRankings.INSTANCE.execute(json);
-			return response;
-		}
-
-		/**
-		 * Validates the input with the key of the resume: the e-mail of the session.
-		 * @return the validation class
-		 */
-		public Class<?> getJsonValidationClass() {
-			return VisJsonFieldsResumeKey.class;
-		}
-	},
-	/**
-	 * Compares the skills of a resume of the rankings (the link "Ver diferença para o meu cv" of each row of the screen
-	 * "Meus dados > Rankings") with the skills of the active resume of the logged-in user: the ones only the resume of the
-	 * row has, the ones only the resume of the user has and the ones both have. An inactive resume of the user answers
-	 * 301, a missing one 404, and a key of no active resume (or a LinkedIn address not allowed) 404.
-	 */
-	GetSkillsDifference{
-		/**
-		 * Compares the skills.
-		 * @param json the session of the user and the key of the row
-		 * @return the three lists of skills
-		 */
-		public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
-			CcpJsonRepresentation response = VisBusinessCompareTheSkillsWithTheRankedResume.INSTANCE.execute(json);
-			return response;
-		}
-
-		/**
-		 * Validates the input: the e-mail of the session and the key of the row.
-		 * @return the validation class
-		 */
-		public Class<?> getJsonValidationClass() {
-			return VisJsonFieldsRankedResumeKey.class;
-		}
-	},
 	/**
 	 * Shows the LinkedIn address of the resume of the logged-in user in the rankings (the checkbox of the screen "Meus
 	 * dados > Rankings", checked): the address enters {@code vis_allow_linkedin_viewing}, asynchronously. An inactive
@@ -438,48 +319,6 @@ public enum VisServiceResume implements JnService {
 		 */
 		public Class<?> getJsonValidationClass() {
 			return VisJsonFieldsResumeKey.class;
-		}
-	},
-	RegisterInterestInThePosition{
-		/**
-		 * Registers the interest of the candidate in a position: the resume goes to the recruiter at the next full hour.
-		 * @param json the candidate and the id of the position
-		 * @return the hour of the sending
-		 */
-		public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
-			CcpJsonRepresentation response = VisBusinessRegisterInterestInThePosition.INSTANCE.execute(json);
-			return response;
-		}
-
-		/**
-		 * Validates the input with the fields of the business.
-		 * @return the validation class
-		 */
-		public Class<?> getJsonValidationClass() {
-			return VisBusinessRegisterInterestInThePosition.Fields.class;
-		}
-	},
-	/**
-	 * The suggestion of the CLT and PJ claims of the resume being filled (links "Sugerir pretensão" of the screen
-	 * {@code meus-dados/sobre-mim}, since 2026-12-03): the average claims of the profiles similar to it.
-	 */
-	SuggestClaims{
-		/**
-		 * Suggests the claims.
-		 * @param json the area, the ddds, the years of experience and the skills of the resume being filled
-		 * @return the suggestions and the filters each one kept
-		 */
-		public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
-			CcpJsonRepresentation response = VisBusinessSuggestTheClaims.INSTANCE.execute(json);
-			return response;
-		}
-
-		/**
-		 * Validates the input with the fields of the business.
-		 * @return the validation class
-		 */
-		public Class<?> getJsonValidationClass() {
-			return VisBusinessSuggestTheClaims.Fields.class;
 		}
 	},
 	/**

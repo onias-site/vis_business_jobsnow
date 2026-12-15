@@ -26,11 +26,8 @@ import com.vis.business.recruiter.resumes.VisBusinessMoveViewedResume;
 import com.vis.business.recruiter.resumes.VisViewedResumeMoves;
 import com.vis.business.recruiter.resumes.VisBusinessLoadSkillRankings;
 import com.vis.business.recruiter.resumes.VisRecruiterLinks;
-import com.vis.business.recruiter.resumes.VisBusinessResumesOfThePositionFilters;
 import com.vis.business.recruiter.resumes.VisBusinessViewedResumeDetails;
-import com.vis.business.recruiter.resumes.VisBusinessViewedResumesOfTheMonth;
 import com.vis.business.recruiter.resumes.VisRecruiterResumesFields;
-import com.vis.business.recruiter.resumes.VisBusinessSendResumesToRecruiters;
 import com.vis.entities.VisEntityInvalidLinkedinReport;
 import com.vis.entities.VisEntityRecruiter;
 import com.vis.entities.VisEntityPositionResumes;
@@ -247,41 +244,6 @@ public enum VisServiceRecruiterResumes implements JnService {
 			CcpJsonRepresentation positionResumes = VisEntityPositionResumes.ENTITY.getOneById(positionKey);
 			List<CcpJsonRepresentation> resumes = positionResumes.getAsJsonList(VisEntityPositionResumes.Fields.resumes);
 			CcpJsonRepresentation response = CcpOtherConstants.EMPTY_JSON.put(VisEntityPositionResumes.Fields.resumes, resumes);
-			return response;
-		}
-	},
-	/**
-	 * The resumes that satisfy the filters of a position, listed to the recruiter logged in (link "Ver quais são estes
-	 * currículos" of the position form, since 2026-11-22): the resumes of the ids the count returned, read by id, as the
-	 * rows of the screen of the resumes of the week, the unwanted ones apart.
-	 */
-	GetResumesOfThePositionFilters{
-		public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
-			CcpJsonRepresentation response = VisBusinessResumesOfThePositionFilters.INSTANCE.execute(json);
-			return response;
-		}
-	},
-	/** The resumes the recruiter logged in viewed in a month (the views kept by every save of {@code vis_viewed_resume}). */
-	GetViewedResumesOfTheMonth{
-		public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
-			CcpJsonRepresentation response = VisBusinessViewedResumesOfTheMonth.INSTANCE.execute(json);
-			return response;
-		}
-	},
-	/** The details of a resume the recruiter logged in viewed in a month, as a row of the e-mail of resumes. */
-	GetViewedResumeDetails{
-		public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
-			CcpJsonRepresentation response = VisBusinessViewedResumeDetails.INSTANCE.execute(json);
-			return response;
-		}
-	},
-	/**
-	 * "Editar detalhes" of the screen of the viewed resumes (since 2026-11-15): the alias and the comment of a view of the
-	 * recruiter logged in, saved on the side where the view is (a view of the twin stays there).
-	 */
-	EditViewedResume{
-		public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
-			CcpJsonRepresentation response = VisBusinessEditViewedResume.INSTANCE.execute(json);
 			return response;
 		}
 	},
