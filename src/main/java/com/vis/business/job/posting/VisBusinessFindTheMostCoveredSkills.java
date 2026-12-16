@@ -46,6 +46,13 @@ public class VisBusinessFindTheMostCoveredSkills implements CcpBusiness {
 	public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
 		List<String> requestedSkills = json.getAsStringList(VisBusinessFindTheSkillsOfTheJobPosting.Fields.requestedSkills);
 		List<String> possibleSkills = getMostCoveredSkills(requestedSkills);
+		boolean noPossibleSkill = possibleSkills.isEmpty();
+
+		// none to require (a job posting of another area than technology, since 2026-12-16): no field requiredSkills
+		if(noPossibleSkill) {
+			return json.put(Fields.possibleSkills, possibleSkills);
+		}
+
 		// the required skills are also stored in the record (since 2026-12-02): the tab of the job postings of a resume
 		// checks them against the skills of the resume
 		CcpJsonRepresentation jsonWithThePossibleSkills = json

@@ -38,7 +38,9 @@ import com.vis.json.transformers.VisSeniorityType;
  * ({@link VisBusinessInstantMessageGroupsOfThePosition}). Since 2026-12-15 a job posting with seniorities
  * ({@code seniority}, given by the endpoint of the engine of {@code /salvarVaga}) goes to the groups of any of them; one
  * without them is for every seniority and goes only to the groups of every seniority (a group of juniors and interns gets
- * only the job postings told to be for them). Each group gets its messages in a thread of its own,
+ * only the job postings told to be for them). Since 2026-12-16 a job posting of another area than technology
+ * ({@code technology} false, {@link VisBusinessClassifyTheAreaOfTheJobPosting}) goes only to the groups that are in every
+ * other area, every seniority and every ddd. Each group gets its messages in a thread of its own,
  * {@value VisJobPostingsToAGroup#SECONDS_BETWEEN_MESSAGES} seconds apart ({@link VisJobPostingsToAGroup}).
  */
 final class VisJobPostingsPublishing {
@@ -54,6 +56,12 @@ final class VisJobPostingsPublishing {
 
 	/** The area of the groups: technology. */
 	static final int TECHNOLOGY = 1;
+
+	/**
+	 * The other areas ({@code resumeType} of {@code VisJsonCommonsFields}): a job posting that is not of technology
+	 * (since 2026-12-16) goes to the groups that are in every one of them, every seniority and every ddd.
+	 */
+	static final List<Integer> OTHER_AREAS = List.of(2, 3, 4);
 
 	private VisJobPostingsPublishing() {}
 
@@ -106,12 +114,13 @@ final class VisJobPostingsPublishing {
 			return CcpOtherConstants.EMPTY_JSON.put(Fields.groups, 0).put(Fields.messagesSent, 0).put(Fields.failures, 0);
 		}
 
-		Map<String, Set<Long>> chatsBySeniority = getTechnologyChatsBySeniority();
+		Map<String, Set<Long>> chatsBySeniority = getChatsBySeniority(TECHNOLOGY);
+		Set<Long> chatsOfEveryOtherArea = getChatsOfEveryOtherArea();
 		Map<Long, List<List<String>>> messagesByChat = new LinkedHashMap<>();
 		for (CcpJsonRepresentation jobPosting : jobPostings) {
 			CcpJsonRepresentation message = VisBusinessJobPostingPublishingMessage.INSTANCE.execute(jobPosting);
 			List<String> pieces = message.getAsStringList(VisBusinessJobPostingPublishingMessage.Fields.pieces);
-			Set<Long> chatsOfTheJobPosting = getChatsOfTheJobPosting(jobPosting, chatsBySeniority);
+			Set<Long> chatsOfTheJobPosting = getChatsOfTheJobPosting(jobPosting, chatsBySeniority, chatsOfEveryOtherArea);
 			for (Long chatId : chatsOfTheJobPosting) {
 				List<List<String>> messagesOfTheChat = messagesByChat.computeIfAbsent(chatId, newChatId -> new ArrayList<>());
 				messagesOfTheChat.add(pieces);
@@ -131,10 +140,18 @@ final class VisJobPostingsPublishing {
 	 * The groups of technology a job posting goes to: the groups of any of its seniorities or, when it has none (it is for
 	 * every seniority), only the groups that are in every seniority.
 	 * @param jobPosting the record
+	 * A job posting of another area than technology (since 2026-12-16) goes only to the groups of every other area.
 	 * @param chatsBySeniority the groups of technology of each seniority
+	 * @param chatsOfEveryOtherArea the groups that are in every other area, every seniority
 	 * @return the chats
 	 */
-	static Set<Long> getChatsOfTheJobPosting(CcpJsonRepresentation jobPosting, Map<String, Set<Long>> chatsBySeniority) {
+	static Set<Long> getChatsOfTheJobPosting(CcpJsonRepresentation jobPosting, Map<String, Set<Long>> chatsBySeniority, Set<Long> chatsOfEveryOtherArea) {
+		boolean anotherArea = false == VisBusinessClassifyTheAreaOfTheJobPosting.isOfTechnology(jobPosting);
+
+		if(anotherArea) {
+			return chatsOfEveryOtherArea;
+		}
+
 		boolean forEverySeniority = false == jobPosting.containsAllFields(VisEntityJobPosting.Fields.seniority);
 
 		if(forEverySeniority) {
@@ -169,15 +186,35 @@ final class VisJobPostingsPublishing {
 	}
 
 	/**
-	 * The groups of technology of each seniority: every ddd of {@code resumeType} 1.
+	 * The groups that are in every area but technology, in every seniority of each one.
+	 * @return the chats
+	 */
+	private static Set<Long> getChatsOfEveryOtherArea() {
+		Set<Long> chats = new LinkedHashSet<>();
+		List<Set<Long>> chatsOfEachArea = new ArrayList<>();
+		for (Integer area : OTHER_AREAS) {
+			Map<String, Set<Long>> chatsBySeniority = getChatsBySeniority(area);
+			Set<Long> chatsOfTheArea = getChatsOfEverySeniority(chatsBySeniority);
+			chatsOfEachArea.add(chatsOfTheArea);
+			chats.addAll(chatsOfTheArea);
+		}
+		for (Set<Long> chatsOfTheArea : chatsOfEachArea) {
+			chats.retainAll(chatsOfTheArea);
+		}
+		return chats;
+	}
+
+	/**
+	 * The groups of an area for each seniority: every ddd of the {@code resumeType}.
+	 * @param resumeType the area
 	 * @return the chats of each seniority, by its name
 	 */
-	private static Map<String, Set<Long>> getTechnologyChatsBySeniority() {
+	private static Map<String, Set<Long>> getChatsBySeniority(int resumeType) {
 		Map<String, Set<Long>> chatsBySeniority = new LinkedHashMap<>();
 		VisSeniorityType[] seniorityTypes = VisSeniorityType.values();
 		for (VisSeniorityType seniorityType : seniorityTypes) {
 			String seniority = seniorityType.name();
-			List<Long> chatsOfTheSeniority = getTechnologyChats(seniority);
+			List<Long> chatsOfTheSeniority = getChats(resumeType, seniority);
 			Set<Long> chatsOfTheSenioritySet = new LinkedHashSet<>(chatsOfTheSeniority);
 			chatsBySeniority.put(seniority, chatsOfTheSenioritySet);
 		}
@@ -185,15 +222,16 @@ final class VisJobPostingsPublishing {
 	}
 
 	/**
-	 * The chats of the groups of technology of a seniority: every ddd of {@code resumeType} 1, each chat once.
+	 * The chats of the groups of an area and a seniority: every ddd of the {@code resumeType}, each chat once.
+	 * @param resumeType the area
 	 * @param seniority the seniority
 	 * @return the chats
 	 */
-	private static List<Long> getTechnologyChats(String seniority) {
+	private static List<Long> getChats(int resumeType, String seniority) {
 		List<Integer> ddds = VisBusinessResumesOfTheFilters.getAllDdds();
 		List<String> seniorities = List.of(seniority);
 		CcpJsonRepresentation groupsInput = CcpOtherConstants.EMPTY_JSON
-				.put(VisBusinessInstantMessageGroupsOfThePosition.Fields.resumeType, TECHNOLOGY)
+				.put(VisBusinessInstantMessageGroupsOfThePosition.Fields.resumeType, resumeType)
 				.put(VisBusinessInstantMessageGroupsOfThePosition.Fields.seniority, seniorities)
 				.put(VisBusinessInstantMessageGroupsOfThePosition.Fields.ddd, ddds);
 		CcpJsonRepresentation groupsOutput = VisBusinessInstantMessageGroupsOfThePosition.INSTANCE.execute(groupsInput);

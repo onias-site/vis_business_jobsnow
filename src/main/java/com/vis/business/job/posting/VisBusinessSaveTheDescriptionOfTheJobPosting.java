@@ -43,6 +43,14 @@ public class VisBusinessSaveTheDescriptionOfTheJobPosting implements CcpBusiness
 	 * already have a text, or when they already have this same text
 	 */
 	public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
+		// a job posting of another area than technology (since 2026-12-16) has no search of resumes and no description of
+		// filters: it is saved as it is
+		boolean anotherArea = false == VisBusinessClassifyTheAreaOfTheJobPosting.isOfTechnology(json);
+
+		if(anotherArea) {
+			return json;
+		}
+
 		boolean noFilters = false == json.containsAllFields(VisBusinessSaveTheResumeFilterOfTheJobPosting.Fields.filterId);
 
 		if(noFilters) {

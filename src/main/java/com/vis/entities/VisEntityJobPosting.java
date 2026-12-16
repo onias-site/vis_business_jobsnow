@@ -27,6 +27,7 @@ import com.ccp.json.validations.fields.annotations.CcpJsonFieldValidatorRequired
 import com.ccp.json.validations.fields.annotations.type.CcpJsonFieldTypeNumber;
 import com.ccp.json.validations.fields.annotations.type.CcpJsonFieldTypeNumberUnsigned;
 import com.ccp.json.validations.fields.annotations.type.CcpJsonFieldTypeString;
+import com.ccp.json.validations.fields.annotations.type.CcpJsonFieldTypeBoolean;
 import com.jn.entities.decorators.engine.JnAsyncWriterEntity;
 import com.jn.entities.decorators.engine.JnDisposableEntity;
 import com.jn.entities.decorators.engine.JnGrouperChildTotalEntity;
@@ -43,6 +44,7 @@ import com.vis.business.resume.VisBusinessTellTheOwnersAboutTheJobPosting;
 import com.ccp.especifications.db.utils.entity.decorators.annotations.operations.CcpAfterInsertFromMainEntity;
 import com.vis.business.job.posting.VisBusinessFindTheMostCoveredSkills;
 import com.vis.business.job.posting.VisBusinessFindTheSkillsOfTheJobPosting;
+import com.vis.business.job.posting.VisBusinessClassifyTheAreaOfTheJobPosting;
 import com.vis.business.job.posting.VisBusinessLogTheRefusedJobPosting;
 import com.vis.business.job.posting.VisBusinessRegisterTheRecruitersOfTheJobPosting;
 import com.vis.business.job.posting.VisBusinessSaveTheDescriptionOfTheJobPosting;
@@ -127,8 +129,10 @@ import com.vis.json.transformers.VisSeniorityType;
 // the recruiters of the e-mails of the text (registered even when the job posting is refused), the skills of the text,
 // the largest set of them that some resume has, the search of resumes over that set, the text shared with the filters of
 // that search and, last, the e-mail of the resumes found to the recruiters. A text without skills, or whose text did not
-// become a new description of the filters, is refused: the handled exception only logs and cancels the save
-@CcpBeforeSaveFromMainEntity(execute = {VisBusinessRegisterTheRecruitersOfTheJobPosting.class, VisBusinessFindTheSkillsOfTheJobPosting.class, VisBusinessFindTheMostCoveredSkills.class,
+// become a new description of the filters, is refused: the handled exception only logs and cancels the save. Since
+// 2026-12-16 the second business tells whether the job posting is of technology (more than one skill of vis_skill): one of
+// another area skips the search and the description and is published only in the groups of every other area
+@CcpBeforeSaveFromMainEntity(execute = {VisBusinessRegisterTheRecruitersOfTheJobPosting.class, VisBusinessClassifyTheAreaOfTheJobPosting.class, VisBusinessFindTheSkillsOfTheJobPosting.class, VisBusinessFindTheMostCoveredSkills.class,
 		VisBusinessSaveTheResumeFilterOfTheJobPosting.class, VisBusinessSaveTheDescriptionOfTheJobPosting.class, VisBusinessSendTheResumesOfTheJobPosting.class,
 		VisBusinessChooseThePublishingMinuteOfTheJobPosting.class},
 		operationHandlers = {@CcpExceptionFlow(whenThrowing = VisErrorJobPostingWithoutSkills.class, thenExecute = {VisBusinessLogTheRefusedJobPosting.class}),
@@ -293,6 +297,15 @@ public class VisEntityJobPosting implements CcpEntityConfigurator {
 		@CcpJsonFieldValidatorArray(minSize = 1, maxSize = 6)
 		@CcpJsonFieldTypeString(allowedValuesEnum = VisSeniorityType.class)
 		seniority,
+
+		/**
+		 * The {@code technology} field (since 2026-12-16): whether the job posting is of technology, more than one skill of
+		 * {@code vis_skill} in its text, written by {@code VisBusinessClassifyTheAreaOfTheJobPosting}. A job posting of
+		 * technology goes to the groups of technology of its seniorities; one of another area, only to the groups of every
+		 * other area. Absent in the records saved before, all of them of technology.
+		 */
+		@CcpJsonFieldTypeBoolean
+		technology,
 		;
 	}
 }

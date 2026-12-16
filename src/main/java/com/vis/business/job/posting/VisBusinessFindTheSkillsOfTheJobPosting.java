@@ -23,7 +23,9 @@ import com.vis.services.VisServiceSkills;
  * dictionary has as skills of their own go on (since 2026-11-27): a name that survives only as a parent of old items and
  * in the resumes, such as {@code INTEGRATION} after its rename to {@code INTEGRATION123} in {@code vis_skill}, is in the
  * groups of the resumes but not in the hierarchy of the search, which finds no resume by it and so none at all. A text
- * without any skill throws {@link VisErrorJobPostingWithoutSkills} (since 2026-11-27), which cancels the save.
+ * without any skill throws {@link VisErrorJobPostingWithoutSkills} (since 2026-11-27), which cancels the save. A job
+ * posting of another area than technology ({@link VisBusinessClassifyTheAreaOfTheJobPosting}, since 2026-12-16) has no
+ * skills to search: it goes on with none and is not refused.
  */
 public class VisBusinessFindTheSkillsOfTheJobPosting implements CcpBusiness {
 
@@ -45,6 +47,12 @@ public class VisBusinessFindTheSkillsOfTheJobPosting implements CcpBusiness {
 	 * @throws VisErrorJobPostingWithoutSkills when the text has no skill
 	 */
 	public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
+		boolean anotherArea = false == VisBusinessClassifyTheAreaOfTheJobPosting.isOfTechnology(json);
+
+		if(anotherArea) {
+			return json.put(Fields.requestedSkills, List.of());
+		}
+
 		String description = json.getAsString(VisEntityJobPosting.Fields.description);
 		CcpJsonRepresentation searchInput = CcpOtherConstants.EMPTY_JSON.put(CcpJsonCommonsFields.text, description);
 		CcpJsonRepresentation skillsOfTheText = VisServiceSkills.GetSkillsFromText.execute(searchInput);
