@@ -1,7 +1,6 @@
 package com.vis.services;
 
 import com.vis.business.job.posting.VisBusinessReportTheJobPosting;
-import com.vis.business.job.posting.VisBusinessSaveTheJobPostingOfTheUser;
 
 import java.util.List;
 
@@ -319,31 +318,6 @@ public enum VisServiceResume implements JnService {
 		 */
 		public Class<?> getJsonValidationClass() {
 			return VisJsonFieldsResumeKey.class;
-		}
-	},
-	/**
-	 * Saves a job posting posted by the logged-in user on the screen of the rankings ("Como influenciar neste ranking?",
-	 * since 2026-12-10), almost as {@code /salvarVaga} does, with a link as the only contact accepted
-	 * ({@link VisBusinessSaveTheJobPostingOfTheUser}). A user locked for the month answers 429, a text of another size 400
-	 * and a text whose contact is not a link 422.
-	 */
-	SaveJobPosting{
-		/**
-		 * Saves the job posting.
-		 * @param json the session of the user and the text
-		 * @return an empty json
-		 */
-		public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
-			VisBusinessSaveTheJobPostingOfTheUser.INSTANCE.execute(json);
-			return CcpOtherConstants.EMPTY_JSON;
-		}
-
-		/**
-		 * Validates the input: the e-mail of the session and the text.
-		 * @return the validation class
-		 */
-		public Class<?> getJsonValidationClass() {
-			return VisBusinessSaveTheJobPostingOfTheUser.Fields.class;
 		}
 	},
 	/**

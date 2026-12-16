@@ -24,7 +24,9 @@ import com.vis.status.VisProcessStatusJobPostingOfTheUser;
 
 /**
  * The engine of {@code /salvarVaga} of the support bot ({@code VisSupportSaveJobPostingSaveTheText}) as an endpoint that
- * requires the session of the user (since 2026-12-15), so that a job posting can be saved by {@code curl}: the text, its
+ * requires the session of the user (since 2026-12-15), {@code POST /resume/{email}/job-postings}, called by the screen of
+ * the rankings and by {@code curl} (since 2026-12-16 the only endpoint that saves a job posting: until then the screen had
+ * its own, which took only a link as the contact): the text, its
  * styled letters made plain and without the spaces around it, from 100 to 3,400 characters, with a way to contact who is
  * responsible for it (a WhatsApp, a link of the site where one applies or an e-mail,
  * {@link VisTelegramContact#findEmailLinkOrWhatsApp}), is saved in {@code vis_job_posting}, whose queue finds the resumes
@@ -35,10 +37,12 @@ import com.vis.status.VisProcessStatusJobPostingOfTheUser;
  * <ul>
  * <li>the seniorities of the job posting ({@code seniority}, a query parameter that takes a list, each one of
  * {@link VisSeniorityType}): they choose the groups it is published in; absent, the job posting is for every
- * seniority;</li>
- * <li>as on the screen of the rankings ({@link VisBusinessSaveTheJobPostingOfTheUser}), the job posting keeps the SHA-1 of
- * the e-mail of the session ({@code posterEmail}), and a user locked for the month in {@code vis_job_posting_locked} is
- * refused first, with {@code locked} (429), by FSED;</li>
+ * seniority (the screen of the rankings never sends them);</li>
+ * <li>where the job posting came from ({@code source}, a query parameter, {@link VisJobPostingSource}): the screen of the
+ * rankings sends {@code rankingsScreen}; absent, {@code endpoint};</li>
+ * <li>the job posting keeps the SHA-1 of the e-mail of the session ({@code posterEmail}), and a user locked for the month
+ * in {@code vis_job_posting_locked} (a report against a job posting of theirs accepted) is refused first, with
+ * {@code locked} (429), by FSED;</li>
  * <li>a text of another size is refused with {@code invalidText} (400), a text without contact with
  * {@code withoutContact} (422); a text that is only an e-mail is just a text of another size.</li>
  * </ul>
@@ -60,6 +64,9 @@ public class VisBusinessSaveTheJobPostingThroughTheApi implements CcpBusiness {
 		@CcpJsonFieldValidatorArray(minSize = 1, maxSize = 6)
 		@CcpJsonFieldTypeString(allowedValuesEnum = VisSeniorityType.class)
 		seniority,
+		/** Where the job posting came from, {@code endpoint} when absent. */
+		@CcpJsonFieldTypeString(allowedValuesEnum = VisJobPostingSource.class)
+		source,
 	}
 
 	/** The field returned by the reading procedure, which answers nothing. */
@@ -121,10 +128,12 @@ public class VisBusinessSaveTheJobPostingThroughTheApi implements CcpBusiness {
 		}
 
 		long timestamp = System.currentTimeMillis();
+		String source = json.getOrDefault(Fields.source, () -> VisJobPostingSource.endpoint.name());
 		CcpJsonRepresentation jobPosting = CcpOtherConstants.EMPTY_JSON
 				.put(VisEntityJobPosting.Fields.description, description)
 				.put(VisEntityJobPosting.Fields.timestamp, timestamp)
-				.put(VisEntityJobPosting.Fields.posterEmail, posterEmail);
+				.put(VisEntityJobPosting.Fields.posterEmail, posterEmail)
+				.put(VisEntityJobPosting.Fields.source, source);
 		CcpJsonRepresentation jobPostingWithTheSeniorities = putTheSeniorities(json, jobPosting);
 		// the asynchronous writer publishes the record by its key: the postId goes calculated, as /salvarVaga does
 		CcpJsonRepresentation jobPostingWithTheId = VisEntityJobPosting.ENTITY.getJsonWithHandledPrimaryKey(jobPostingWithTheSeniorities);

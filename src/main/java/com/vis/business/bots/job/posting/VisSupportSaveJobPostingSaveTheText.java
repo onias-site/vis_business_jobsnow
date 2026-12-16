@@ -8,6 +8,7 @@ import com.ccp.decorators.CcpTextDecorator;
 import com.jn.json.fields.validation.JnJsonCommonsFields;
 import com.vis.business.telegram.VisTelegramContact;
 import com.vis.entities.VisEntityJobPosting;
+import com.vis.business.job.posting.VisJobPostingSource;
 
 /**
  * Second step of {@code /saveJobPosting} of the support bot (since 2026-11-26), repeated for each job posting (since
@@ -76,7 +77,8 @@ public class VisSupportSaveJobPostingSaveTheText implements CcpBusiness {
 		long timestamp = System.currentTimeMillis();
 		CcpJsonRepresentation jobPosting = CcpOtherConstants.EMPTY_JSON
 				.put(VisEntityJobPosting.Fields.description, description)
-				.put(VisEntityJobPosting.Fields.timestamp, timestamp);
+				.put(VisEntityJobPosting.Fields.timestamp, timestamp)
+				.put(VisEntityJobPosting.Fields.source, VisJobPostingSource.bot.name());
 		// the asynchronous writer publishes the record by its key: the postId goes calculated, as the search of resumes does
 		CcpJsonRepresentation jobPostingWithTheId = VisEntityJobPosting.ENTITY.getJsonWithHandledPrimaryKey(jobPosting);
 		VisEntityJobPosting.ENTITY.save(jobPostingWithTheId);

@@ -45,6 +45,7 @@ import com.ccp.especifications.db.utils.entity.decorators.annotations.operations
 import com.vis.business.job.posting.VisBusinessFindTheMostCoveredSkills;
 import com.vis.business.job.posting.VisBusinessFindTheSkillsOfTheJobPosting;
 import com.vis.business.job.posting.VisBusinessClassifyTheAreaOfTheJobPosting;
+import com.vis.business.job.posting.VisJobPostingSource;
 import com.vis.business.job.posting.VisBusinessLogTheRefusedJobPosting;
 import com.vis.business.job.posting.VisBusinessRegisterTheRecruitersOfTheJobPosting;
 import com.vis.business.job.posting.VisBusinessSaveTheDescriptionOfTheJobPosting;
@@ -306,6 +307,15 @@ public class VisEntityJobPosting implements CcpEntityConfigurator {
 		 */
 		@CcpJsonFieldTypeBoolean
 		technology,
+
+		/**
+		 * The {@code source} field (since 2026-12-16): where the job posting came from, one of
+		 * {@code VisJobPostingSource}: the automation, the bot, the endpoint called by curl or the screen of the rankings;
+		 * {@code none} in the job postings saved before the field existed.
+		 */
+		@CcpJsonFieldValidatorRequired
+		@CcpJsonFieldTypeString(allowedValuesEnum = VisJobPostingSource.class)
+		source,
 		;
 	}
 }
