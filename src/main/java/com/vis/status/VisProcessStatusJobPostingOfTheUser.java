@@ -16,6 +16,11 @@ public enum VisProcessStatusJobPostingOfTheUser implements CcpProcessStatus{
 	invalidText(400),
 	/** Status 422: the contact of the text is not a link, the only contact accepted from a user. */
 	withoutContactLink(422),
+	/**
+	 * Status 422: the text has no way to contact who is responsible for the job posting (a WhatsApp, a link of the site
+	 * where one applies or an e-mail), refused by the endpoint of the engine of {@code /salvarVaga} (since 2026-12-15).
+	 */
+	withoutContact(422),
 	/** Status 404: the job posting reported no longer exists. */
 	jobPostingNotFound(404),
 	;

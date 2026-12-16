@@ -14,6 +14,7 @@ import com.ccp.especifications.db.utils.entity.decorators.annotations.CcpEntityF
 import com.ccp.especifications.db.utils.entity.decorators.annotations.CcpEntityFieldsValidator;
 import com.ccp.especifications.db.utils.entity.decorators.annotations.CcpEntityGrouperChild;
 import com.ccp.especifications.db.utils.entity.decorators.annotations.CcpEntityGrouperChildCounter;
+import com.ccp.especifications.db.utils.entity.decorators.annotations.CcpEntityGrouperChildTotal;
 import com.ccp.especifications.db.utils.entity.decorators.annotations.CcpEntityGrouperParentCombinations;
 import com.ccp.especifications.db.utils.entity.decorators.annotations.operations.CcpBeforeSaveFromMainEntity;
 import com.ccp.especifications.db.utils.entity.decorators.engine.CcpEntityFactory;
@@ -28,6 +29,7 @@ import com.ccp.json.validations.fields.annotations.type.CcpJsonFieldTypeNumberUn
 import com.ccp.json.validations.fields.annotations.type.CcpJsonFieldTypeString;
 import com.jn.entities.decorators.engine.JnAsyncWriterEntity;
 import com.jn.entities.decorators.engine.JnDisposableEntity;
+import com.jn.entities.decorators.engine.JnGrouperChildTotalEntity;
 import com.jn.entities.decorators.engine.JnGrouperChildCurrentCounterEntityBeforeWrite;
 import com.jn.entities.decorators.engine.JnGrouperChildEntityAfterWrite;
 import com.jn.entities.decorators.engine.JnGrouperChildEntityBeforeWrite;
@@ -57,6 +59,7 @@ import com.vis.json.transformers.VisJobPostingMonthCounterKeys;
 import com.vis.json.transformers.VisJobPostingResumeWeekCombinations;
 import com.vis.json.transformers.VisJobPostingSkillWeekCombinations;
 import com.vis.json.transformers.VisJsonTransformerJobPostingId;
+import com.vis.json.transformers.VisSeniorityType;
 
 /**
  * The text of a job posting saved by the support operator with {@code /saveJobPosting} (since 2026-11-26), with the
@@ -116,6 +119,9 @@ import com.vis.json.transformers.VisJsonTransformerJobPostingId;
 @CcpEntityCache(3600)
 @CcpEntityAsyncWriter(JnAsyncWriterEntity.class)
 @CcpEntityDisposable(value = JnDisposableEntity.class, timeOption = CcpEntityExpurgableOptions.weekly)
+// how many job postings there are now (since 2026-12-15): the child {"total": n} of the group of jn_virtual_records_total in
+// jn_grouper, corrected on every write and by the hourly purge of the expired weeks; told by /sair of /salvarVaga
+@CcpEntityGrouperChildTotal(JnGrouperChildTotalEntity.class)
 @CcpEntityFieldsTransformer(JnJsonTransformersFieldsEntityDefault.class)
 @CcpEntityFieldsValidator(VisEntityJobPosting.Fields.class)
 // the recruiters of the e-mails of the text (registered even when the job posting is refused), the skills of the text,
@@ -277,6 +283,16 @@ public class VisEntityJobPosting implements CcpEntityConfigurator {
 		 */
 		@CcpJsonFieldTypeString(minLength = 1, maxLength = 41, regexValidation = "^-?[0-9a-fA-F]+$")
 		posterEmail,
+
+		/**
+		 * The {@code seniority} field (since 2026-12-15): the seniorities the job posting is for, each one of
+		 * {@code VisSeniorityType}, given by the endpoint of the engine of {@code /salvarVaga}; absent when the job posting
+		 * is for every seniority (the bot, and the endpoint called without them). It chooses the groups of technology the job
+		 * posting is published in: the groups of any of its seniorities, or, when absent, only the groups of every seniority.
+		 */
+		@CcpJsonFieldValidatorArray(minSize = 1, maxSize = 6)
+		@CcpJsonFieldTypeString(allowedValuesEnum = VisSeniorityType.class)
+		seniority,
 		;
 	}
 }

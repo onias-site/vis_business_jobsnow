@@ -1,7 +1,12 @@
 package com.vis.business.job.posting;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -27,10 +32,13 @@ import com.vis.json.transformers.VisSeniorityType;
 /**
  * The publishing of job postings of {@code /saveJobPosting} in the groups of technology of the user bot
  * ({@link VisBusinessPublishJobPostingsOfTheMinute}): the records of {@code vis_job_posting} read by the ids kept in the
- * children of their groups, and the message of each one ({@link VisBusinessJobPostingPublishingMessage}) sent to every
- * group of technology: the chats of {@code vis_position_instant_message_group} of {@code resumeType} 1 with every ddd and
- * every seniority, read by id with the groups of {@code vis_instant_message_group} (MGIE), each chat once
- * ({@link VisBusinessInstantMessageGroupsOfThePosition}). Each group gets its messages in a thread of its own,
+ * children of their groups, and the message of each one ({@link VisBusinessJobPostingPublishingMessage}) sent to the
+ * groups of technology of its seniorities: the chats of {@code vis_position_instant_message_group} of {@code resumeType} 1
+ * with every ddd, read by id, seniority by seniority, with the groups of {@code vis_instant_message_group} (MGIE)
+ * ({@link VisBusinessInstantMessageGroupsOfThePosition}). Since 2026-12-15 a job posting with seniorities
+ * ({@code seniority}, given by the endpoint of the engine of {@code /salvarVaga}) goes to the groups of any of them; one
+ * without them is for every seniority and goes only to the groups of every seniority (a group of juniors and interns gets
+ * only the job postings told to be for them). Each group gets its messages in a thread of its own,
  * {@value VisJobPostingsToAGroup#SECONDS_BETWEEN_MESSAGES} seconds apart ({@link VisJobPostingsToAGroup}).
  */
 final class VisJobPostingsPublishing {
@@ -87,7 +95,7 @@ final class VisJobPostingsPublishing {
 	}
 
 	/**
-	 * Sends the job postings to every group of technology.
+	 * Sends each job posting to the groups of technology of its seniorities.
 	 * @param jobPostings the records
 	 * @return the counters: groups, messages sent and failures
 	 */
@@ -98,34 +106,92 @@ final class VisJobPostingsPublishing {
 			return CcpOtherConstants.EMPTY_JSON.put(Fields.groups, 0).put(Fields.messagesSent, 0).put(Fields.failures, 0);
 		}
 
-		List<Long> chatIds = getTechnologyChats();
-		List<List<String>> messages = new ArrayList<>();
+		Map<String, Set<Long>> chatsBySeniority = getTechnologyChatsBySeniority();
+		Map<Long, List<List<String>>> messagesByChat = new LinkedHashMap<>();
 		for (CcpJsonRepresentation jobPosting : jobPostings) {
 			CcpJsonRepresentation message = VisBusinessJobPostingPublishingMessage.INSTANCE.execute(jobPosting);
 			List<String> pieces = message.getAsStringList(VisBusinessJobPostingPublishingMessage.Fields.pieces);
-			messages.add(pieces);
+			Set<Long> chatsOfTheJobPosting = getChatsOfTheJobPosting(jobPosting, chatsBySeniority);
+			for (Long chatId : chatsOfTheJobPosting) {
+				List<List<String>> messagesOfTheChat = messagesByChat.computeIfAbsent(chatId, newChatId -> new ArrayList<>());
+				messagesOfTheChat.add(pieces);
+			}
 		}
-		List<CcpJsonRepresentation> countersOfTheGroups = sendToTheGroups(chatIds, messages);
+		List<CcpJsonRepresentation> countersOfTheGroups = sendToTheGroups(messagesByChat);
 		int messagesSent = sum(countersOfTheGroups, VisJobPostingsToAGroup.Fields.messagesSent);
 		int failures = sum(countersOfTheGroups, VisJobPostingsToAGroup.Fields.failures);
 		CcpJsonRepresentation counters = CcpOtherConstants.EMPTY_JSON
-				.put(Fields.groups, chatIds.size())
+				.put(Fields.groups, messagesByChat.size())
 				.put(Fields.messagesSent, messagesSent)
 				.put(Fields.failures, failures);
 		return counters;
 	}
 
 	/**
-	 * The chats of the groups of technology: every ddd and every seniority of {@code resumeType} 1, each chat once.
+	 * The groups of technology a job posting goes to: the groups of any of its seniorities or, when it has none (it is for
+	 * every seniority), only the groups that are in every seniority.
+	 * @param jobPosting the record
+	 * @param chatsBySeniority the groups of technology of each seniority
 	 * @return the chats
 	 */
-	private static List<Long> getTechnologyChats() {
-		List<Integer> ddds = VisBusinessResumesOfTheFilters.getAllDdds();
-		List<String> seniorities = new ArrayList<>();
+	static Set<Long> getChatsOfTheJobPosting(CcpJsonRepresentation jobPosting, Map<String, Set<Long>> chatsBySeniority) {
+		boolean forEverySeniority = false == jobPosting.containsAllFields(VisEntityJobPosting.Fields.seniority);
+
+		if(forEverySeniority) {
+			Set<Long> chatsOfEverySeniority = getChatsOfEverySeniority(chatsBySeniority);
+			return chatsOfEverySeniority;
+		}
+
+		List<String> seniorities = jobPosting.getAsStringList(VisEntityJobPosting.Fields.seniority);
+		Set<Long> chats = new LinkedHashSet<>();
+		for (String seniority : seniorities) {
+			Set<Long> chatsOfTheSeniority = chatsBySeniority.getOrDefault(seniority, Set.of());
+			chats.addAll(chatsOfTheSeniority);
+		}
+		return chats;
+	}
+
+	/**
+	 * The groups of technology that are in every seniority.
+	 * @param chatsBySeniority the groups of technology of each seniority
+	 * @return the chats
+	 */
+	private static Set<Long> getChatsOfEverySeniority(Map<String, Set<Long>> chatsBySeniority) {
+		Set<Long> chats = new LinkedHashSet<>();
+		Collection<Set<Long>> chatsOfEachSeniority = chatsBySeniority.values();
+		for (Set<Long> chatsOfTheSeniority : chatsOfEachSeniority) {
+			chats.addAll(chatsOfTheSeniority);
+		}
+		for (Set<Long> chatsOfTheSeniority : chatsOfEachSeniority) {
+			chats.retainAll(chatsOfTheSeniority);
+		}
+		return chats;
+	}
+
+	/**
+	 * The groups of technology of each seniority: every ddd of {@code resumeType} 1.
+	 * @return the chats of each seniority, by its name
+	 */
+	private static Map<String, Set<Long>> getTechnologyChatsBySeniority() {
+		Map<String, Set<Long>> chatsBySeniority = new LinkedHashMap<>();
 		VisSeniorityType[] seniorityTypes = VisSeniorityType.values();
 		for (VisSeniorityType seniorityType : seniorityTypes) {
-			seniorities.add(seniorityType.name());
+			String seniority = seniorityType.name();
+			List<Long> chatsOfTheSeniority = getTechnologyChats(seniority);
+			Set<Long> chatsOfTheSenioritySet = new LinkedHashSet<>(chatsOfTheSeniority);
+			chatsBySeniority.put(seniority, chatsOfTheSenioritySet);
 		}
+		return chatsBySeniority;
+	}
+
+	/**
+	 * The chats of the groups of technology of a seniority: every ddd of {@code resumeType} 1, each chat once.
+	 * @param seniority the seniority
+	 * @return the chats
+	 */
+	private static List<Long> getTechnologyChats(String seniority) {
+		List<Integer> ddds = VisBusinessResumesOfTheFilters.getAllDdds();
+		List<String> seniorities = List.of(seniority);
 		CcpJsonRepresentation groupsInput = CcpOtherConstants.EMPTY_JSON
 				.put(VisBusinessInstantMessageGroupsOfThePosition.Fields.resumeType, TECHNOLOGY)
 				.put(VisBusinessInstantMessageGroupsOfThePosition.Fields.seniority, seniorities)
@@ -148,12 +214,12 @@ final class VisJobPostingsPublishing {
 	}
 
 	/**
-	 * Sends the messages to every group, one thread per group, and waits for all of them.
-	 * @param chatIds the groups
-	 * @param messages the pieces of each job posting
+	 * Sends the messages of each group, one thread per group, and waits for all of them.
+	 * @param messagesByChat the pieces of each job posting of each group
 	 * @return the counters of each group
 	 */
-	private static List<CcpJsonRepresentation> sendToTheGroups(List<Long> chatIds, List<List<String>> messages) {
+	private static List<CcpJsonRepresentation> sendToTheGroups(Map<Long, List<List<String>>> messagesByChat) {
+		Set<Long> chatIds = messagesByChat.keySet();
 		boolean noGroup = chatIds.isEmpty();
 
 		if(noGroup) {
@@ -166,6 +232,7 @@ final class VisJobPostingsPublishing {
 		String botToken = JnSystemProperties.INSTANCE.getSystemInnerProperty(JnMessageType.InstantMessengerApiFields.bots, botName);
 		List<VisJobPostingsToAGroup> tasks = new ArrayList<>();
 		for (Long chatId : chatIds) {
+			List<List<String>> messages = messagesByChat.get(chatId);
 			VisJobPostingsToAGroup task = new VisJobPostingsToAGroup(botName, botToken, chatId, messages);
 			tasks.add(task);
 		}

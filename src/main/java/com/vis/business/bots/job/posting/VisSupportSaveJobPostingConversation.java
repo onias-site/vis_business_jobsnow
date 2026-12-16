@@ -22,6 +22,10 @@ final class VisSupportSaveJobPostingConversation {
 		 * to their reply when the conversation about the recruiter ends.
 		 */
 		nextJobPostingQuestion,
+		/** How many records {@code vis_job_posting} has now (since 2026-12-15). */
+		jobPostings,
+		/** How many records {@code vis_job_posting_email_recipient} has now (since 2026-12-15). */
+		emailRecipients,
 	}
 
 	/**

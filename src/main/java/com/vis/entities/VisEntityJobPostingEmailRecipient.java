@@ -4,6 +4,7 @@ import com.ccp.decorators.CcpJsonFieldName;
 import com.ccp.especifications.db.utils.entity.CcpEntity;
 import com.ccp.especifications.db.utils.entity.decorators.annotations.CcpEntityCache;
 import com.ccp.especifications.db.utils.entity.decorators.annotations.CcpEntityDisposable;
+import com.ccp.especifications.db.utils.entity.decorators.annotations.CcpEntityGrouperChildTotal;
 import com.ccp.especifications.db.utils.entity.decorators.annotations.CcpEntityFieldsTransformer;
 import com.ccp.especifications.db.utils.entity.decorators.annotations.CcpEntityFieldsValidator;
 import com.ccp.especifications.db.utils.entity.decorators.engine.CcpEntityFactory;
@@ -12,6 +13,7 @@ import com.ccp.especifications.db.utils.entity.decorators.interfaces.CcpEntityCo
 import com.ccp.especifications.db.utils.entity.fields.annotations.CcpEntityFieldPrimaryKey;
 import com.ccp.json.validations.fields.annotations.CcpJsonCopyFieldValidationsFrom;
 import com.jn.entities.decorators.engine.JnDisposableEntity;
+import com.jn.entities.decorators.engine.JnGrouperChildTotalEntity;
 import com.jn.entities.fields.transformers.JnJsonTransformersFieldsEntityDefault;
 import com.jn.json.fields.validation.JnJsonCommonsFields;
 
@@ -23,6 +25,9 @@ import com.jn.json.fields.validation.JnJsonCommonsFields;
  */
 @CcpEntityCache(3600)
 @CcpEntityDisposable(value = JnDisposableEntity.class, timeOption = CcpEntityExpurgableOptions.daily)
+// how many recipients there are now (since 2026-12-15): the child {"total": n} of the group of jn_virtual_records_total in
+// jn_grouper, corrected on every write and by the hourly purge of the expired days; told by /sair of /salvarVaga
+@CcpEntityGrouperChildTotal(JnGrouperChildTotalEntity.class)
 @CcpEntityFieldsTransformer(JnJsonTransformersFieldsEntityDefault.class)
 @CcpEntityFieldsValidator(VisEntityJobPostingEmailRecipient.Fields.class)
 public class VisEntityJobPostingEmailRecipient implements CcpEntityConfigurator {

@@ -99,7 +99,8 @@ public final class VisSupportSaveJobPostingBotConfiguration {
 		List<CcpJsonRepresentation> endMessagesOfTheConfirmations = JnEntityBotCommandStepEndMessage.getEndMessagesOfTheFields(replyAndNextQuestion, confirmReactivation, confirmInactivation);
 		endMessages.addAll(endMessagesOfTheConfirmations);
 		JnBotConfigurationSeeds seeds = new JnBotConfigurationSeeds(JnMessageType.JnBotType.support)
-				.command(commandName)
+				// leaving the loop with /sair tells the totals of the job postings and of the recipients of their e-mails
+				.command(commandName, VisSupportSaveJobPostingTotals.class)
 				.portugueseNames(VisCommandNamesInPortuguese.saveJobPosting)
 				.steps(askStep, saveStep, confirmReactivationStep, confirmInactivationStep)
 				.endMessages(endMessages)
@@ -119,7 +120,10 @@ public final class VisSupportSaveJobPostingBotConfiguration {
 						, "The job posting was received. In a moment it will be saved, with the resumes that answer as many of its skills as possible. Send the next job posting or type /exit to finish.")
 				.systemMessage(VisSupportSaveJobPostingMessages.askTheNextText
 						, "\n\nEnvie a próxima vaga ou digite /sair para encerrar."
-						, "\n\nSend the next job posting or type /exit to finish.");
+						, "\n\nSend the next job posting or type /exit to finish.")
+				.systemMessage(VisSupportSaveJobPostingMessages.totals
+						, "\n\nTotais agora: {jobPostings} vaga(s) em vis_job_posting e {emailRecipients} destinatário(s) de e-mail em vis_job_posting_email_recipient."
+						, "\n\nTotals now: {jobPostings} job posting(s) in vis_job_posting and {emailRecipients} e-mail recipient(s) in vis_job_posting_email_recipient.");
 		List<CcpBulkItem> bulkItems = seeds.getBulkItems();
 		return bulkItems;
 	}

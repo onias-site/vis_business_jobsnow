@@ -3,6 +3,10 @@ package com.vis.business.job.posting;
 import com.ccp.business.CcpBusiness;
 import com.ccp.constants.CcpOtherConstants;
 import com.ccp.decorators.CcpJsonRepresentation;
+import com.ccp.dependency.injection.CcpDependencyInjection;
+import com.ccp.especifications.db.crud.CcpCrud;
+import com.ccp.especifications.db.crud.CcpSelectUnionAll;
+import com.jn.utils.JnDeleteKeysFromCache;
 import com.vis.entities.VisEntityJobPosting;
 import com.vis.entities.VisEntityResumeFilterDescription;
 
@@ -12,11 +16,17 @@ import com.vis.entities.VisEntityResumeFilterDescription;
  * alguém", in {@code vis_resume_filter_description} under the id of the filters and the e-mail of the job postings. The
  * id is the one of {@link VisBusinessSaveTheResumeFilterOfTheJobPosting}: since 2026-12-08, with a contact in the text,
  * the id of the filters followed by {@code _} and the SHA-1 of the contact, so that only the same skills with the same
- * contact repeat a text. The
- * flow goes on only when the record is new: when the filters already had a text, which is kept as it is (the link of
- * the earlier job posting goes on showing its own text), or there are no filters (no resume has any skill of the text),
- * it throws {@link VisErrorJobPostingDescriptionNotSaved}, which cancels the save of the job posting and the e-mail to
- * its recruiters.
+ * contact repeat a text. With no filters (no resume has any skill of the text) it throws
+ * {@link VisErrorJobPostingDescriptionNotSaved}, which cancels the save of the job posting and the e-mail to its
+ * recruiters.
+ * <p>
+ * When the filters already have a text, the job posting is the same one sent again, usually with more text (since
+ * 2026-12-15; refused until then): a job posting of {@code /salvarVaga} (the record has a {@code postId}) updates it. The
+ * new text replaces the earlier one under the filters (the link shows the new text), and the earlier job posting, whose id
+ * is the one of the earlier text, is deleted through its entity, which takes it out of its groups and counters; the new
+ * one goes on to be saved. The same text sent again has nothing to update and is refused, as before (saved again, it would
+ * be published again). The job postings of the groups ({@code vis_instant_message_position_reply}, no {@code postId}) are
+ * still refused, as before.
  */
 public class VisBusinessSaveTheDescriptionOfTheJobPosting implements CcpBusiness {
 
@@ -26,10 +36,11 @@ public class VisBusinessSaveTheDescriptionOfTheJobPosting implements CcpBusiness
 	private VisBusinessSaveTheDescriptionOfTheJobPosting() {}
 
 	/**
-	 * Saves the text under the filters of its resumes.
+	 * Saves the text under the filters of its resumes, replacing the earlier job posting of the same filters.
 	 * @param json the job posting, with {@code filterId} when there are filters
 	 * @return the job posting as it came
-	 * @throws VisErrorJobPostingDescriptionNotSaved when the record was not inserted
+	 * @throws VisErrorJobPostingDescriptionNotSaved when there are no filters, when the filters of a job posting of a group
+	 * already have a text, or when they already have this same text
 	 */
 	public CcpJsonRepresentation apply(CcpJsonRepresentation json) {
 		boolean noFilters = false == json.containsAllFields(VisBusinessSaveTheResumeFilterOfTheJobPosting.Fields.filterId);
@@ -45,15 +56,38 @@ public class VisBusinessSaveTheDescriptionOfTheJobPosting implements CcpBusiness
 				.put(VisEntityResumeFilterDescription.Fields.filterId, filterId)
 				.put(VisEntityResumeFilterDescription.Fields.email, sharingEmail)
 				.put(VisEntityResumeFilterDescription.Fields.description, description);
-		// checked before the save, which would merge the new text over the one of the earlier job posting: the link of its
-		// post in the groups would then show the text of the refused one
-		boolean alreadySaved = VisEntityResumeFilterDescription.ENTITY.exists(sharedDescription);
+		// read by id before the save, which would merge the new text over the earlier one: the earlier text gives the id of
+		// the earlier job posting; the union all calculates the id as the entity does (the e-mail in hash, the week)
+		CcpCrud crud = CcpDependencyInjection.getDependency(CcpCrud.class);
+		CcpSelectUnionAll found = crud.unionAll(sharedDescription, JnDeleteKeysFromCache.INSTANCE, VisEntityResumeFilterDescription.ENTITY);
+		CcpJsonRepresentation earlierDescription = VisEntityResumeFilterDescription.ENTITY.getRecordFromUnionAll(found, sharedDescription.getJsonSupplier());
+		boolean firstText = earlierDescription.isEmpty();
+		if(firstText) {
+			VisEntityResumeFilterDescription.ENTITY.save(sharedDescription);
+			return json;
+		}
 
-		if(alreadySaved) {
+		boolean jobPostingOfAGroup = false == json.containsAllFields(VisEntityJobPosting.Fields.postId);
+
+		if(jobPostingOfAGroup) {
+			throw new VisErrorJobPostingDescriptionNotSaved(json);
+		}
+
+		String earlierText = earlierDescription.getAsString(VisEntityResumeFilterDescription.Fields.description);
+		CcpJsonRepresentation earlierJobPosting = CcpOtherConstants.EMPTY_JSON.put(VisEntityJobPosting.Fields.description, earlierText);
+		CcpJsonRepresentation earlierJobPostingWithTheId = VisEntityJobPosting.ENTITY.getJsonWithHandledPrimaryKey(earlierJobPosting);
+		String earlierPostId = earlierJobPostingWithTheId.getAsString(VisEntityJobPosting.Fields.postId);
+		String postId = json.getAsString(VisEntityJobPosting.Fields.postId);
+		boolean sameText = earlierPostId.equals(postId);
+
+		if(sameText) {
 			throw new VisErrorJobPostingDescriptionNotSaved(json);
 		}
 
 		VisEntityResumeFilterDescription.ENTITY.save(sharedDescription);
+		// the earlier job posting leaves its groups and counters through its entity; absent (already purged, or the text of a
+		// job posting of a group), the delete finds nothing
+		VisEntityJobPosting.ENTITY.delete(earlierJobPostingWithTheId);
 		return json;
 	}
 }

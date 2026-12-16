@@ -23,5 +23,11 @@ public enum VisSupportSaveJobPostingMessages implements JnSystemMessage {
 	 * (since 2026-12-02); starts with the line breaks that separate it from that reply.
 	 */
 	askTheNextText,
+	/**
+	 * The totals of the job postings, told when the operator leaves the command with {@code /sair} (since 2026-12-15):
+	 * takes {@code {jobPostings}} and {@code {emailRecipients}}; starts with the line breaks that separate it from the
+	 * notice of the command left.
+	 */
+	totals,
 	;
 }
