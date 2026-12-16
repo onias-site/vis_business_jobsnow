@@ -14,11 +14,12 @@ import com.jn.utils.JnLanguage;
  */
 public enum VisJobPostingPublishingTexts implements JnSystemMessage {
 	/**
-	 * The request to forward the job posting: the footer, the last paragraph of the message (since 2026-11-27; until then
-	 * the header, above the text). The name of the item is kept: it is the key of its records in production.
+	 * The footer, the last paragraph of the message (since 2026-11-27; until then the header, above the text): since
+	 * 2026-12-16 the links of the other groups of job postings (interns and juniors, every area, technology), until then
+	 * the request to forward the job posting. The name of the item is kept: it is the key of its records in production.
 	 */
-	header("<b>[AJUDE AS PESSOAS ENCAMINHANDO ESTA VAGA AO MÁXIMO DE GRUPOS E PESSOAS QUE VOCÊ PUDER 🙏🙏🙏]</b>",
-			"<b>[HELP PEOPLE BY FORWARDING THIS JOB POSTING TO AS MANY GROUPS AND PEOPLE AS YOU CAN 🙏🙏🙏]</b>"),
+	header("Outras vagas\nJr, trainee e estágio: https://t.me/+s9crhLq_tLdhZmU5\nTodas as áreas: https://t.me/+fHU2a0vppVFlZTVh\nTecnologia: https://t.me/joinchat/q_PRgF_18n00NjEx",
+			"Other job postings\nJr, trainee and internship: https://t.me/+s9crhLq_tLdhZmU5\nAll areas: https://t.me/+fHU2a0vppVFlZTVh\nTechnology: https://t.me/joinchat/q_PRgF_18n00NjEx"),
 	/**
 	 * To the candidates: the header, above the text (since 2026-11-27; until then below the text), with the link of the user
 	 * bot, where the candidate receives the job postings on the phone (since 2026-12-04; from 2026-12-01 the link of the tab

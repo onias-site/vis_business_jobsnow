@@ -36,8 +36,8 @@ import com.vis.status.VisProcessStatusJobPostingOfTheUser;
  * Besides the engine of the bot:
  * <ul>
  * <li>the seniorities of the job posting ({@code seniority}, a query parameter that takes a list, each one of
- * {@link VisSeniorityType}): they choose the groups it is published in; absent, the job posting is for every
- * seniority (the screen of the rankings never sends them);</li>
+ * {@link VisSeniorityType}): they choose the groups it is published in; absent (the screen of the rankings never sends
+ * them), the job posting is for pleno, senior and especialista (since 2026-12-16, the default of the entity);</li>
  * <li>where the job posting came from ({@code source}, a query parameter, {@link VisJobPostingSource}): the screen of the
  * rankings sends {@code rankingsScreen}; absent, {@code endpoint};</li>
  * <li>the job posting keeps the SHA-1 of the e-mail of the session ({@code posterEmail}), and a user locked for the month

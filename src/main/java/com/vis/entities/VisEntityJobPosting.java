@@ -24,6 +24,7 @@ import com.ccp.especifications.db.utils.entity.fields.annotations.CcpEntityField
 import com.ccp.especifications.db.utils.entity.fields.annotations.CcpEntityFieldTransformer;
 import com.ccp.json.validations.fields.annotations.CcpJsonFieldValidatorArray;
 import com.ccp.json.validations.fields.annotations.CcpJsonFieldValidatorRequired;
+import com.ccp.json.defaultvalues.annotations.CcpJsonFieldDefaultValue;
 import com.ccp.json.validations.fields.annotations.type.CcpJsonFieldTypeNumber;
 import com.ccp.json.validations.fields.annotations.type.CcpJsonFieldTypeNumberUnsigned;
 import com.ccp.json.validations.fields.annotations.type.CcpJsonFieldTypeString;
@@ -47,6 +48,7 @@ import com.vis.business.job.posting.VisBusinessFindTheSkillsOfTheJobPosting;
 import com.vis.business.job.posting.VisBusinessClassifyTheAreaOfTheJobPosting;
 import com.vis.business.job.posting.VisJobPostingSource;
 import com.vis.business.job.posting.VisBusinessLogTheRefusedJobPosting;
+import com.vis.business.job.posting.VisBusinessPutJobPostingDefaultValues;
 import com.vis.business.job.posting.VisBusinessRegisterTheRecruitersOfTheJobPosting;
 import com.vis.business.job.posting.VisBusinessSaveTheDescriptionOfTheJobPosting;
 import com.vis.business.job.posting.VisBusinessSaveTheResumeFilterOfTheJobPosting;
@@ -133,7 +135,8 @@ import com.vis.json.transformers.VisSeniorityType;
 // become a new description of the filters, is refused: the handled exception only logs and cancels the save. Since
 // 2026-12-16 the second business tells whether the job posting is of technology (more than one skill of vis_skill): one of
 // another area skips the search and the description and is published only in the groups of every other area
-@CcpBeforeSaveFromMainEntity(execute = {VisBusinessRegisterTheRecruitersOfTheJobPosting.class, VisBusinessClassifyTheAreaOfTheJobPosting.class, VisBusinessFindTheSkillsOfTheJobPosting.class, VisBusinessFindTheMostCoveredSkills.class,
+// since 2026-12-16 the default values (seniority pleno, senior and especialista) go first into the record
+@CcpBeforeSaveFromMainEntity(execute = {VisBusinessPutJobPostingDefaultValues.class, VisBusinessRegisterTheRecruitersOfTheJobPosting.class, VisBusinessClassifyTheAreaOfTheJobPosting.class, VisBusinessFindTheSkillsOfTheJobPosting.class, VisBusinessFindTheMostCoveredSkills.class,
 		VisBusinessSaveTheResumeFilterOfTheJobPosting.class, VisBusinessSaveTheDescriptionOfTheJobPosting.class, VisBusinessSendTheResumesOfTheJobPosting.class,
 		VisBusinessChooseThePublishingMinuteOfTheJobPosting.class},
 		operationHandlers = {@CcpExceptionFlow(whenThrowing = VisErrorJobPostingWithoutSkills.class, thenExecute = {VisBusinessLogTheRefusedJobPosting.class}),
@@ -291,10 +294,13 @@ public class VisEntityJobPosting implements CcpEntityConfigurator {
 
 		/**
 		 * The {@code seniority} field (since 2026-12-15): the seniorities the job posting is for, each one of
-		 * {@code VisSeniorityType}, given by the endpoint of the engine of {@code /salvarVaga}; absent when the job posting
-		 * is for every seniority (the bot, and the endpoint called without them). It chooses the groups of technology the job
-		 * posting is published in: the groups of any of its seniorities, or, when absent, only the groups of every seniority.
+		 * {@code VisSeniorityType}, given by the endpoint of the engine of {@code /salvarVaga}. Since 2026-12-16 (decision of
+		 * the user) a job posting saved without them (the bot, the screen of the rankings, the endpoint called without them,
+		 * the automation without the line) is for {@code pleno}, {@code senior} and {@code especialista}; until then it was
+		 * absent, and the job postings saved before keep it absent. It chooses the groups of technology the job posting is
+		 * published in: the groups of any of its seniorities, or, when absent, only the groups of every seniority.
 		 */
+		@CcpJsonFieldDefaultValue(defaultStrings = {"pleno", "senior", "especialista"})
 		@CcpJsonFieldValidatorArray(minSize = 1, maxSize = 6)
 		@CcpJsonFieldTypeString(allowedValuesEnum = VisSeniorityType.class)
 		seniority,
