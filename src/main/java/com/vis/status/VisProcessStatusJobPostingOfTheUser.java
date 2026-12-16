@@ -23,6 +23,11 @@ public enum VisProcessStatusJobPostingOfTheUser implements CcpProcessStatus{
 	withoutContact(422),
 	/** Status 404: the job posting reported no longer exists. */
 	jobPostingNotFound(404),
+	/**
+	 * Status 401 (since 2026-12-16): the API key of the endpoint of the job postings is unknown, expired or of another
+	 * e-mail ({@code vis_job_posting_api_key}).
+	 */
+	invalidApiKey(401),
 	;
 
 	/** The HTTP status code. */
