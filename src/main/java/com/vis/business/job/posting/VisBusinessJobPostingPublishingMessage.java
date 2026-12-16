@@ -14,13 +14,14 @@ import com.vis.business.recruiter.resumes.VisRecruiterResumesFields;
 import com.vis.entities.VisEntityJobPosting;
 
 /**
- * The message of a job posting of {@code /saveJobPosting} in the groups of technology (since 2026-11-26), html of
- * Telegram ({@link VisJobPostingPublishingTexts}): the paragraph to the candidates as the header (since 2026-11-27; until
- * then the request to forward the job posting), the text of the job posting (escaped), the paragraph to the recruiters,
- * with the count, the averages and the link of the resumes found when there are resumes, and the request to forward the
- * job posting as the footer. Up to {@value #TELEGRAM_LIMIT} characters it is one piece; longer (the text reaches 5,000),
- * the header and the text go in as many pieces as the limit asks, cut at a blank, and the footer (the paragraph to the
- * recruiters and the request to forward) in the last one, sent as answers to the first.
+ * The message of a job posting of {@code /saveJobPosting} in the groups of Telegram (since 2026-11-26) and of WhatsApp,
+ * html of Telegram ({@link VisJobPostingPublishingTexts}): since 2026-12-16 the links of the other groups of job postings
+ * as the header ({@link VisJobPostingPublishingTexts#header}, the footer until then), the text of the job posting
+ * (escaped), the paragraph to the recruiters, with the count, the averages and the link of the resumes found when there
+ * are resumes, and the paragraph to the candidates as the footer (the header from 2026-11-27 to 2026-12-16). Up to
+ * {@value #TELEGRAM_LIMIT} characters it is one piece; longer (the text reaches 5,000), the header and the text go in as
+ * many pieces as the limit asks, cut at a blank, and the footer (the paragraph to the recruiters and the one to the
+ * candidates) in the last one, sent as answers to the first.
  */
 public class VisBusinessJobPostingPublishingMessage implements CcpBusiness {
 
@@ -73,16 +74,15 @@ public class VisBusinessJobPostingPublishingMessage implements CcpBusiness {
 		CcpJsonRepresentation linkAddresses = VisBusinessSendResumesToRecruiters.getLinkAddresses();
 		String frontendUrl = linkAddresses.getAsString(VisRecruiterResumesFields.frontendUrl);
 		CcpJsonRepresentation linkValues = CcpOtherConstants.EMPTY_JSON.put(VisRecruiterResumesFields.frontendUrl, frontendUrl);
-		// since 2026-11-27 the paragraph to the candidates is the header and the request to forward goes to the footer
+		// since 2026-12-16 the links of the other groups are the header and the paragraph to the candidates goes to the footer
 		String candidates = VisJobPostingPublishingTexts.candidates.getMessage(LANGUAGE, linkValues);
 		String description = jobPosting.getAsString(VisEntityJobPosting.Fields.description);
 		String escapedDescription = escape(description);
 		String recruiters = getRecruiters(jobPosting);
-		String forwardRequest = VisJobPostingPublishingTexts.header.getMessage(LANGUAGE);
-		String lineBreak = Constants.LINE_BREAK.getValue();
+		String otherGroups = VisJobPostingPublishingTexts.header.getMessage(LANGUAGE);
 		String paragraph = Constants.PARAGRAPH.getValue();
-		String body = candidates + lineBreak + escapedDescription;
-		String footer = recruiters + paragraph + forwardRequest;
+		String body = otherGroups + paragraph + escapedDescription;
+		String footer = recruiters + paragraph + candidates;
 		String whole = body + paragraph + footer;
 		boolean fitsInOne = whole.length() <= TELEGRAM_LIMIT;
 

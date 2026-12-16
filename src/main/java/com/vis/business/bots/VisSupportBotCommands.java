@@ -19,6 +19,8 @@ public enum VisSupportBotCommands {
 	saveRecruiter,
 	/** Saves the text of a job posting in {@code vis_job_posting}, with the resumes that best answer it (since 2026-11-26). */
 	saveJobPosting,
+	/** Saves the text of a job posting of interns and juniors (seniorities {@code estag} and {@code junior}) in {@code vis_job_posting}, as {@link #saveJobPosting} (since 2026-12-16). */
+	saveJuniorJobPosting,
 	/** Deletes a recruiter from {@code vis_recruiter} and its twin and records them as unsubscribed, by the e-mail (since 2026-11-30). */
 	deleteRecruiter,
 	/** Saves a skill in {@code vis_skill}, with its synonyms, without the suggestion of a user: the version of {@link #reviewSkillSuggestion} in which the operator provides the data (since 2026-12-04). */

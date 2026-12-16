@@ -1,5 +1,10 @@
 package com.vis.business.bots.job.posting;
 
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
 import com.ccp.business.CcpBusiness;
 import com.ccp.constants.CcpOtherConstants;
 import com.ccp.decorators.CcpJsonRepresentation;
@@ -9,6 +14,7 @@ import com.jn.json.fields.validation.JnJsonCommonsFields;
 import com.vis.business.telegram.VisTelegramContact;
 import com.vis.entities.VisEntityJobPosting;
 import com.vis.business.job.posting.VisJobPostingSource;
+import com.vis.json.transformers.VisSeniorityType;
 
 /**
  * Second step of {@code /saveJobPosting} of the support bot (since 2026-11-26), repeated for each job posting (since
@@ -23,12 +29,32 @@ import com.vis.business.job.posting.VisJobPostingSource;
  * <p>
  * A text that is only an e-mail is not a job posting (since 2026-12-02): it runs the flow of {@code /salvarRh}
  * ({@link VisSupportSaveJobPostingSaveTheRecruiter}), and the command goes back to the job postings after its reply.
+ * <p>
+ * Since 2026-12-16 the step writes the seniorities of the job posting: {@code pleno}, {@code senior} and
+ * {@code especialista} in {@code /salvarVaga}; {@code estag} and {@code junior} in {@code /salvarVagaJr}, whose step is
+ * {@link VisSupportSaveJuniorJobPostingSaveTheText}.
  */
 public class VisSupportSaveJobPostingSaveTheText implements CcpBusiness {
 	/** The single instance: the class keeps no state. */
 	public final static VisSupportSaveJobPostingSaveTheText INSTANCE = new VisSupportSaveJobPostingSaveTheText();
 
-	private VisSupportSaveJobPostingSaveTheText() {}
+	/** The seniorities written in the job posting, by their names. */
+	private final List<String> seniorities;
+
+	/** The step of {@code /salvarVaga}: {@code pleno}, {@code senior} and {@code especialista}. */
+	private VisSupportSaveJobPostingSaveTheText() {
+		this(VisSeniorityType.pleno, VisSeniorityType.senior, VisSeniorityType.especialista);
+	}
+
+	/**
+	 * The step of a command whose job postings are for the seniorities given.
+	 * @param seniorities the seniorities written in each job posting
+	 */
+	protected VisSupportSaveJobPostingSaveTheText(VisSeniorityType... seniorities) {
+		Stream<VisSeniorityType> senioritiesStream = Arrays.stream(seniorities);
+		Stream<String> seniorityNames = senioritiesStream.map(seniority -> seniority.name());
+		this.seniorities = seniorityNames.collect(Collectors.toUnmodifiableList());
+	}
 
 	/** The fewest characters of the text, as the entity. */
 	private static final int MIN_LENGTH = 100;
@@ -78,7 +104,8 @@ public class VisSupportSaveJobPostingSaveTheText implements CcpBusiness {
 		CcpJsonRepresentation jobPosting = CcpOtherConstants.EMPTY_JSON
 				.put(VisEntityJobPosting.Fields.description, description)
 				.put(VisEntityJobPosting.Fields.timestamp, timestamp)
-				.put(VisEntityJobPosting.Fields.source, VisJobPostingSource.bot.name());
+				.put(VisEntityJobPosting.Fields.source, VisJobPostingSource.bot.name())
+				.put(VisEntityJobPosting.Fields.seniority, this.seniorities);
 		// the asynchronous writer publishes the record by its key: the postId goes calculated, as the search of resumes does
 		CcpJsonRepresentation jobPostingWithTheId = VisEntityJobPosting.ENTITY.getJsonWithHandledPrimaryKey(jobPosting);
 		VisEntityJobPosting.ENTITY.save(jobPostingWithTheId);
