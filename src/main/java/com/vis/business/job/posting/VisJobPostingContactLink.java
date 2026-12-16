@@ -1,47 +1,25 @@
 package com.vis.business.job.posting;
 
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-
-import com.ccp.decorators.CcpJsonFieldName;
 import com.vis.business.telegram.VisTelegramContact;
 
 /**
- * The contact of a job posting when it is a link (since 2026-12-10): the contact that {@code /salvarVaga} requires
- * ({@link VisTelegramContact#findEmailLinkOrWhatsApp}), only when it is a link and not an e-mail or a number. The only
- * contact accepted in a job posting posted by a user, and the job postings whose contact is a link are the ones a user
- * may report as fake.
+ * The link of a job posting to the site where one applies (since 2026-12-10; {@link VisTelegramContact#findSiteLink}
+ * since 2026-12-16, so that an e-mail or a WhatsApp in the text, which came first until then, no longer hides the link):
+ * required in a job posting of the screen of the rankings, besides any other contact, and the job postings with a link
+ * are the ones a user may report as fake, the support checking the report through it.
  */
 public final class VisJobPostingContactLink {
-
-	/** The texts of the rules. */
-	enum Constants implements CcpJsonFieldName {
-		/** The start of a link. */
-		START_OF_A_LINK { public String getValue() { return "(?i)^(?:https?://|www\\.)"; } },
-		/** No contact. */
-		NONE { public String getValue() { return ""; } },
-	}
-
-	/** Finds the start of a link. */
-	private static final Pattern START_OF_A_LINK = Pattern.compile(Constants.START_OF_A_LINK.getValue());
 
 	/** Utility class; not instantiable. */
 	private VisJobPostingContactLink() {}
 
 	/**
-	 * The contact of the job posting when it is a link.
+	 * The link of the job posting to the site where one applies.
 	 * @param text the text of the job posting
-	 * @return the link, empty when the contact of the text is not a link or there is none
+	 * @return the link, empty when the text has none
 	 */
 	public static String find(String text) {
-		String contact = VisTelegramContact.findEmailLinkOrWhatsApp(text);
-		Matcher startOfALink = START_OF_A_LINK.matcher(contact);
-		boolean notALink = false == startOfALink.find();
-
-		if(notALink) {
-			return Constants.NONE.getValue();
-		}
-
-		return contact;
+		String link = VisTelegramContact.findSiteLink(text);
+		return link;
 	}
 }

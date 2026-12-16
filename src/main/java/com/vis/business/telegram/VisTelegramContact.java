@@ -84,6 +84,59 @@ public final class VisTelegramContact {
 	}
 
 	/**
+	 * The first link of the text to a site where one applies, whatever else the text has (an e-mail or a WhatsApp before
+	 * it does not hide it): out of Telegram, the channels of the JobsNow, the social networks and WhatsApp.
+	 * @param text the text of the position
+	 * @return the link, empty when the text has none
+	 */
+	public static String findSiteLink(String text) {
+		Matcher links = LINK.matcher(text);
+		while (links.find()) {
+			String foundLink = links.group();
+			String link = foundLink.replaceAll(Constants.END_OF_THE_PHRASE.getValue(), "");
+			Matcher ignored = IGNORED_LINK.matcher(link);
+			Matcher whatsApp = WHATSAPP_LINK.matcher(link);
+			boolean notASite = ignored.find() || whatsApp.find();
+
+			if(notASite) {
+				continue;
+			}
+
+			return link;
+		}
+		return "";
+	}
+
+	/**
+	 * The first link of WhatsApp of the text.
+	 * @param text the text of the position
+	 * @return the link, empty when the text has none
+	 */
+	private static String findWhatsAppLink(String text) {
+		Matcher links = LINK.matcher(text);
+		while (links.find()) {
+			String foundLink = links.group();
+			String link = foundLink.replaceAll(Constants.END_OF_THE_PHRASE.getValue(), "");
+			Matcher ignored = IGNORED_LINK.matcher(link);
+			boolean ignoredLink = ignored.find();
+
+			if(ignoredLink) {
+				continue;
+			}
+
+			Matcher whatsApp = WHATSAPP_LINK.matcher(link);
+			boolean notFromWhatsApp = false == whatsApp.find();
+
+			if(notFromWhatsApp) {
+				continue;
+			}
+
+			return link;
+		}
+		return "";
+	}
+
+	/**
 	 * The contact of the position that is not a landline (since 2026-12-03, the contact that {@code /salvarVaga} requires):
 	 * an e-mail; or a link out of Telegram, the channels of the JobsNow and the social networks (the site where one
 	 * applies); or a link of WhatsApp; or a number told as WhatsApp; or, since 2026-12-07, a Brazilian cell phone, which
@@ -101,28 +154,14 @@ public final class VisTelegramContact {
 			return emails.iterator().next();
 		}
 
-		String whatsAppLink = "";
-		Matcher links = LINK.matcher(text);
-		while (links.find()) {
-			String foundLink = links.group();
-			String link = foundLink.replaceAll(Constants.END_OF_THE_PHRASE.getValue(), "");
-			Matcher ignored = IGNORED_LINK.matcher(link);
-			boolean ignoredLink = ignored.find();
+		String siteLink = findSiteLink(text);
+		boolean hasASiteLink = false == siteLink.isEmpty();
 
-			if(ignoredLink) {
-				continue;
-			}
-
-			Matcher whatsApp = WHATSAPP_LINK.matcher(link);
-			boolean notFromWhatsApp = false == whatsApp.find();
-
-			if(notFromWhatsApp) {
-				return link;
-			}
-
-			whatsAppLink = whatsAppLink.isEmpty() ? link : whatsAppLink;
+		if(hasASiteLink) {
+			return siteLink;
 		}
 
+		String whatsAppLink = findWhatsAppLink(text);
 		boolean hasAWhatsAppLink = false == whatsAppLink.isEmpty();
 
 		if(hasAWhatsAppLink) {

@@ -44,7 +44,11 @@ import com.vis.status.VisProcessStatusJobPostingOfTheUser;
  * in {@code vis_job_posting_locked} (a report against a job posting of theirs accepted) is refused first, with
  * {@code locked} (429), by FSED;</li>
  * <li>a text of another size is refused with {@code invalidText} (400), a text without contact with
- * {@code withoutContact} (422); a text that is only an e-mail is just a text of another size.</li>
+ * {@code withoutContact} (422); a text that is only an e-mail is just a text of another size;</li>
+ * <li>a job posting of the screen of the rankings ({@code rankingsScreen}) must have a link to apply
+ * ({@link VisJobPostingContactLink}), besides any other contact, or it is refused with {@code withoutContactLink} (422):
+ * a report of a fake job posting is checked by the support through that link, which an e-mail or a WhatsApp alone does
+ * not give (the user's choice, 2026-12-16).</li>
  * </ul>
  * Output: the {@code postId} of the job posting.
  */
@@ -127,8 +131,17 @@ public class VisBusinessSaveTheJobPostingThroughTheApi implements CcpBusiness {
 			return VisProcessStatusJobPostingOfTheUser.withoutContact.throwException(json);
 		}
 
-		long timestamp = System.currentTimeMillis();
 		String source = json.getOrDefault(Fields.source, () -> VisJobPostingSource.endpoint.name());
+		String sourceOfTheScreen = VisJobPostingSource.rankingsScreen.name();
+		boolean fromTheScreen = sourceOfTheScreen.equals(source);
+		String contactLink = VisJobPostingContactLink.find(description);
+		boolean withoutContactLink = fromTheScreen && contactLink.isEmpty();
+
+		if(withoutContactLink) {
+			return VisProcessStatusJobPostingOfTheUser.withoutContactLink.throwException(json);
+		}
+
+		long timestamp = System.currentTimeMillis();
 		CcpJsonRepresentation jobPosting = CcpOtherConstants.EMPTY_JSON
 				.put(VisEntityJobPosting.Fields.description, description)
 				.put(VisEntityJobPosting.Fields.timestamp, timestamp)
