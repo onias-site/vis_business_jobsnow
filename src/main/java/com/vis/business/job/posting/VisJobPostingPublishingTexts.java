@@ -34,9 +34,12 @@ public enum VisJobPostingPublishingTexts implements JnSystemMessage {
 	/** To the recruiters, when the job posting found resumes. */
 	recruitersWithTheResumes("<b>Recrutador, cadastre vagas e receba currículos exatamente aderentes à sua vaga.\nEsta vaga por exemplo encontrou {resumesCount} currículos (média CLT {avgClt}, média PJ {avgPj}, média de experiência {avgExperience} anos) <a href=\"{linkToShowResumes}\">Ver quais são estes currículos</a></b>",
 			"<b>Recruiter, register job postings and receive resumes that fit exactly your job posting.\nThis job posting, for example, found {resumesCount} resumes (average CLT {avgClt}, average contractor {avgPj}, average experience {avgExperience} years) <a href=\"{linkToShowResumes}\">See these resumes</a></b>"),
-	/** To the recruiters, when the job posting found no resume (no link to show them). */
-	recruiters("<b>Recrutador, cadastre vagas e receba currículos exatamente aderentes à sua vaga.</b>",
-			"<b>Recruiter, register job postings and receive resumes that fit exactly your job posting.</b>"),
+	/**
+	 * To the recruiters, when the job posting found no resume (no link to show them); since 2026-12-17 with the link of the
+	 * screen where the recruiter registers job postings.
+	 */
+	recruiters("<b>Recrutador, cadastre vagas e receba currículos exatamente aderentes à sua vaga, <a href=\"https://onias.site/curriculos/vagas-cadastradas\">clicando aqui</a></b>",
+			"<b>Recruiter, register job postings and receive resumes that fit exactly your job posting, <a href=\"https://onias.site/curriculos/vagas-cadastradas\">clicking here</a></b>"),
 	/** An average that no resume found informed. */
 	notInformed("não informada", "not informed"),
 	;
