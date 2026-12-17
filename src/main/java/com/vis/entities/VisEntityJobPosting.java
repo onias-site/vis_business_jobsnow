@@ -306,8 +306,8 @@ public class VisEntityJobPosting implements CcpEntityConfigurator {
 		seniority,
 
 		/**
-		 * The {@code technology} field (since 2026-12-16): whether the job posting is of technology, more than one skill of
-		 * {@code vis_skill} in its text, written by {@code VisBusinessClassifyTheAreaOfTheJobPosting}. A job posting of
+		 * The {@code technology} field (since 2026-12-16): whether the job posting is of technology, four or more skills
+		 * of {@code vis_skill} in its text (two or more until 2026-12-17), written by {@code VisBusinessClassifyTheAreaOfTheJobPosting}. A job posting of
 		 * technology goes to the groups of technology of its seniorities; one of another area, only to the groups of every
 		 * other area. Absent in the records saved before, all of them of technology.
 		 */
