@@ -71,18 +71,9 @@ public class VisBusinessJobPostingPublishingMessage implements CcpBusiness {
 	 * @return {@code {"pieces": [...]}}
 	 */
 	public CcpJsonRepresentation apply(CcpJsonRepresentation jobPosting) {
-		CcpJsonRepresentation linkAddresses = VisBusinessSendResumesToRecruiters.getLinkAddresses();
-		String frontendUrl = linkAddresses.getAsString(VisRecruiterResumesFields.frontendUrl);
-		CcpJsonRepresentation linkValues = CcpOtherConstants.EMPTY_JSON.put(VisRecruiterResumesFields.frontendUrl, frontendUrl);
-		// since 2026-12-16 the links of the other groups are the header and the paragraph to the candidates goes to the footer
-		String candidates = VisJobPostingPublishingTexts.candidates.getMessage(LANGUAGE, linkValues);
-		String description = jobPosting.getAsString(VisEntityJobPosting.Fields.description);
-		String escapedDescription = escape(description);
-		String recruiters = getRecruiters(jobPosting);
-		String otherGroups = VisJobPostingPublishingTexts.header.getMessage(LANGUAGE);
+		String body = getBody(jobPosting);
+		String footer = getFooter(jobPosting);
 		String paragraph = Constants.PARAGRAPH.getValue();
-		String body = otherGroups + paragraph + escapedDescription;
-		String footer = recruiters + paragraph + candidates;
 		String whole = body + paragraph + footer;
 		boolean fitsInOne = whole.length() <= TELEGRAM_LIMIT;
 
@@ -94,6 +85,51 @@ public class VisBusinessJobPostingPublishingMessage implements CcpBusiness {
 		pieces.add(footer);
 		CcpJsonRepresentation response = CcpOtherConstants.EMPTY_JSON.put(Fields.pieces, pieces);
 		return response;
+	}
+
+	/**
+	 * The whole message of the job posting in plain text, for a WhatsApp group (since 2026-12-17): the same header, text
+	 * and footer of the groups of Telegram, in one piece whatever its size ({@link VisWhatsAppText}).
+	 * @param jobPosting the record of {@code vis_job_posting}
+	 * @return the text ready to be sent
+	 */
+	public static String getWhatsAppText(CcpJsonRepresentation jobPosting) {
+		String body = getBody(jobPosting);
+		String footer = getFooter(jobPosting);
+		String paragraph = Constants.PARAGRAPH.getValue();
+		String whole = body + paragraph + footer;
+		VisWhatsAppText whatsAppText = new VisWhatsAppText(whole);
+		return whatsAppText.content;
+	}
+
+	/**
+	 * The header (since 2026-12-16 the links of the other groups) and the text of the job posting, escaped.
+	 * @param jobPosting the record
+	 * @return the first part of the message
+	 */
+	private static String getBody(CcpJsonRepresentation jobPosting) {
+		String description = jobPosting.getAsString(VisEntityJobPosting.Fields.description);
+		String escapedDescription = escape(description);
+		String otherGroups = VisJobPostingPublishingTexts.header.getMessage(LANGUAGE);
+		String paragraph = Constants.PARAGRAPH.getValue();
+		String body = otherGroups + paragraph + escapedDescription;
+		return body;
+	}
+
+	/**
+	 * The paragraph to the recruiters and the one to the candidates (the footer since 2026-12-16).
+	 * @param jobPosting the record
+	 * @return the last part of the message
+	 */
+	private static String getFooter(CcpJsonRepresentation jobPosting) {
+		CcpJsonRepresentation linkAddresses = VisBusinessSendResumesToRecruiters.getLinkAddresses();
+		String frontendUrl = linkAddresses.getAsString(VisRecruiterResumesFields.frontendUrl);
+		CcpJsonRepresentation linkValues = CcpOtherConstants.EMPTY_JSON.put(VisRecruiterResumesFields.frontendUrl, frontendUrl);
+		String candidates = VisJobPostingPublishingTexts.candidates.getMessage(LANGUAGE, linkValues);
+		String recruiters = getRecruiters(jobPosting);
+		String paragraph = Constants.PARAGRAPH.getValue();
+		String footer = recruiters + paragraph + candidates;
+		return footer;
 	}
 
 	/**

@@ -22,7 +22,9 @@ import com.ccp.especifications.db.utils.entity.decorators.enums.CcpEntityExpurga
 import com.ccp.especifications.db.utils.entity.decorators.interfaces.CcpEntityConfigurator;
 import com.ccp.especifications.db.utils.entity.fields.annotations.CcpEntityFieldPrimaryKey;
 import com.ccp.especifications.db.utils.entity.fields.annotations.CcpEntityFieldTransformer;
+import com.ccp.json.validations.fields.annotations.CcpJsonCopyFieldValidationsFrom;
 import com.ccp.json.validations.fields.annotations.CcpJsonFieldValidatorArray;
+import com.ccp.json.validations.global.annotations.CcpJsonGlobalValidations;
 import com.ccp.json.validations.fields.annotations.CcpJsonFieldValidatorRequired;
 import com.ccp.json.defaultvalues.annotations.CcpJsonFieldDefaultValue;
 import com.ccp.json.validations.fields.annotations.type.CcpJsonFieldTypeNumber;
@@ -56,6 +58,11 @@ import com.vis.business.job.posting.VisBusinessSendTheResumesOfTheJobPosting;
 import com.vis.business.job.posting.VisErrorJobPostingDescriptionNotSaved;
 import com.vis.business.job.posting.VisErrorJobPostingWithoutSkills;
 import com.vis.business.job.posting.VisJobPostingPublishingTexts;
+import com.vis.json.fields.validation.VisJsonCommonsFields;
+import com.vis.json.fields.validation.VisJsonValidatorHomeOfficeAlone;
+import com.vis.business.job.posting.VisBusinessPutTheEmptyDddOfTheJobPosting;
+import com.vis.json.transformers.VisJobPostingDddHourCombinations;
+import com.vis.json.transformers.VisJobPostingWhatsAppTextChildField;
 import com.vis.json.transformers.VisInsertionDayCounterCombinations;
 import com.vis.json.transformers.VisInsertionMonthCounterCombinations;
 import com.vis.json.transformers.VisJobPostingDayCounterKeys;
@@ -120,6 +127,11 @@ import com.vis.json.transformers.VisSeniorityType;
  * Since 2026-12-10 each job posting inserted is counted once for each resume found ({@link Fields#resumeIds}) in the
  * group of the month of {@link VisEntityVirtualResumeJobPostingTotals}: which resumes the job postings found the most
  * ({@link VisBusinessCountTheJobPostingInTheResumeTotals}).
+ * <p>
+ * Since 2026-12-17 each job posting may have the regions it is for ({@link Fields#ddd}, 10 alone for a home office one,
+ * empty when not informed) and is the child (its text ready for a WhatsApp group, the millisecond of its saving and its
+ * id) of the group of {@link VisEntityVirtualJobPostingDddHour} of each of them in the hour of the saving, read for 24
+ * hours by {@code VisBusinessJobPostingsOfTheDdd}.
  */
 @CcpEntityCache(3600)
 @CcpEntityAsyncWriter(JnAsyncWriterEntity.class)
@@ -166,6 +178,12 @@ import com.vis.json.transformers.VisSeniorityType;
 @CcpEntityGrouperChild(value = {VisEntityVirtualSkillJobPostingWeek.class}, beforeDecoratorClass = JnGrouperChildEntityBeforeWrite.class, afterDecoratorClass = JnGrouperChildEntityAfterWrite.class,
 		childFields = {"timestamp"})
 @CcpEntityGrouperParentCombinations(parent = VisEntityVirtualSkillJobPostingWeek.class, value = VisJobPostingSkillWeekCombinations.class)
+// one group per ddd (10 is the home office) and hour of the saving, since 2026-12-17: the child is a JSON text with the text
+// of the job posting with the header and the footer of the publishing, plain, ready for a WhatsApp group, the millisecond
+// of the saving and its id; read for 24 hours, then deleted by VisBusinessPurgeTheJobPostingsOfTheDdds
+@CcpEntityGrouperChild(value = {VisEntityVirtualJobPostingDddHour.class}, beforeDecoratorClass = JnGrouperChildEntityBeforeWrite.class, afterDecoratorClass = JnGrouperChildEntityAfterWrite.class,
+		childFields = {"timestamp"}, childFieldsProducers = {VisJobPostingWhatsAppTextChildField.class})
+@CcpEntityGrouperParentCombinations(parent = VisEntityVirtualJobPostingDddHour.class, value = VisJobPostingDddHourCombinations.class)
 // how many job postings were saved each day and each month (since 2026-12-04), by the millisecond of the saving. The
 // counter of the current state reads the stored record before and after the write, so a refused job posting (not written)
 // counts nothing; the weekly purge deletes the expired records by a query, outside the entity, so the counts stay
@@ -191,7 +209,8 @@ public class VisEntityJobPosting implements CcpEntityConfigurator {
 		return seeds;
 	}
 
-	/** The fields of the entity, with their validation rules. */
+	/** The fields of the entity, with their validation rules: the home office (ddd 10) is chosen alone, as in the resume. */
+	@CcpJsonGlobalValidations(customJsonValidators = {VisJsonValidatorHomeOfficeAlone.class})
 	public static enum Fields implements CcpJsonFieldName{
 		/**
 		 * The {@code postId} field: the primary key, the SHA-1 of the text without the spaces around it and in upper case
@@ -322,6 +341,16 @@ public class VisEntityJobPosting implements CcpEntityConfigurator {
 		@CcpJsonFieldValidatorRequired
 		@CcpJsonFieldTypeString(allowedValuesEnum = VisJobPostingSource.class)
 		source,
+
+		/**
+		 * The {@code ddd} field (since 2026-12-17): the regions of the job posting, as the ones of the resume (10 is the home
+		 * office, always alone), but the list may be empty, which is its default: the region was not informed. They give the
+		 * groups of the record by ddd ({@code VisJobPostingDddHourCombinations}).
+		 */
+		@CcpJsonFieldDefaultValue(jsonProducer = VisBusinessPutTheEmptyDddOfTheJobPosting.class)
+		@CcpJsonFieldValidatorArray(minSize = 0, maxSize = 67)
+		@CcpJsonCopyFieldValidationsFrom(VisJsonCommonsFields.class)
+		ddd,
 		;
 	}
 }

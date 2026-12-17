@@ -12,8 +12,9 @@ import com.vis.entities.VisEntityJobPostingApiKey;
 import com.vis.status.VisProcessStatusJobPostingOfTheUser;
 
 /**
- * Validates the API key of the endpoint that saves job postings (since 2026-12-16), in place of the session of a login:
- * the vis API runs it, only on {@code POST /resume/{email}/job-postings}, when the request brings the header
+ * Validates the API key of the endpoints of the job postings (since 2026-12-16), in place of the session of a login: the
+ * vis API runs it, only on {@code POST /resume/{email}/job-postings}, which saves one, and, since 2026-12-17, on
+ * {@code GET /resume/{email}/job-postings/ddd/{ddd}}, which lists the ones of a ddd, when the request brings the header
  * {@code apiKey}. The key must be in {@code vis_job_posting_api_key} (by its SHA-256, one read by id), have been issued to
  * the e-mail of the path and not have expired; otherwise {@code invalidApiKey} (401), the same answer for the three
  * cases. A key accepted lets the request go on as is, without session: neither the user agent nor the address of the

@@ -8,7 +8,7 @@ import com.vis.entities.VisEntityJobPosting;
 /**
  * Runs first before the save of the job posting ({@code @CcpBeforeSaveFromMainEntity} of {@code VisEntityJobPosting},
  * since 2026-12-16): fills the absent fields that declare a default value in {@code VisEntityJobPosting.Fields}
- * ({@code seniority} {@code pleno}, {@code senior} and {@code especialista}), whatever saves the job posting: the bot, the
+ * ({@code seniority} {@code pleno}, {@code senior} and {@code especialista}; since 2026-12-17 {@code ddd} empty), whatever saves the job posting: the bot, the
  * endpoint, the screen of the rankings or the automation. The save of an entity only validates its fields; without this
  * business the defaults would never reach the record. Fields already present are kept.
  */

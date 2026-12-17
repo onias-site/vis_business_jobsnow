@@ -14,11 +14,14 @@ import com.ccp.json.validations.fields.annotations.CcpJsonCopyFieldValidationsFr
 import com.ccp.json.validations.fields.annotations.CcpJsonFieldValidatorArray;
 import com.ccp.json.validations.fields.annotations.CcpJsonFieldValidatorRequired;
 import com.ccp.json.validations.fields.annotations.type.CcpJsonFieldTypeString;
+import com.ccp.json.validations.global.annotations.CcpJsonGlobalValidations;
 import com.jn.json.fields.validation.JnJsonCommonsFields;
 import com.jn.utils.JnDeleteKeysFromCache;
 import com.vis.business.telegram.VisTelegramContact;
 import com.vis.entities.VisEntityJobPosting;
 import com.vis.entities.VisEntityJobPostingLocked;
+import com.vis.json.fields.validation.VisJsonCommonsFields;
+import com.vis.json.fields.validation.VisJsonValidatorHomeOfficeAlone;
 import com.vis.json.transformers.VisSeniorityType;
 import com.vis.status.VisProcessStatusJobPostingOfTheUser;
 
@@ -38,6 +41,9 @@ import com.vis.status.VisProcessStatusJobPostingOfTheUser;
  * <li>the seniorities of the job posting ({@code seniority}, a query parameter that takes a list, each one of
  * {@link VisSeniorityType}): they choose the groups it is published in; absent (the screen of the rankings never sends
  * them), the job posting is for pleno, senior and especialista (since 2026-12-16, the default of the entity);</li>
+ * <li>the regions of the job posting ({@code ddd}, a query parameter that takes a list, since 2026-12-17): 10, alone, when
+ * it is home office, which puts it among the job postings of {@link VisBusinessJobPostingsOfTheDdd}; absent, the empty
+ * list;</li>
  * <li>where the job posting came from ({@code source}, a query parameter, {@link VisJobPostingSource}): the screen of the
  * rankings sends {@code rankingsScreen}; absent, {@code endpoint};</li>
  * <li>the job posting keeps the SHA-1 of the e-mail of the session ({@code posterEmail}), and a user locked for the month
@@ -54,7 +60,8 @@ import com.vis.status.VisProcessStatusJobPostingOfTheUser;
  */
 public class VisBusinessSaveTheJobPostingThroughTheApi implements CcpBusiness {
 
-	/** The input of the business. */
+	/** The input of the business: the home office (ddd 10) is chosen alone. */
+	@CcpJsonGlobalValidations(customJsonValidators = {VisJsonValidatorHomeOfficeAlone.class})
 	public static enum Fields implements CcpJsonFieldName {
 		/** The user logged in. */
 		@CcpJsonCopyFieldValidationsFrom(JnJsonCommonsFields.class)
@@ -68,6 +75,10 @@ public class VisBusinessSaveTheJobPostingThroughTheApi implements CcpBusiness {
 		@CcpJsonFieldValidatorArray(minSize = 1, maxSize = 6)
 		@CcpJsonFieldTypeString(allowedValuesEnum = VisSeniorityType.class)
 		seniority,
+		/** The regions of the job posting, 10 for the home office; absent or empty, not informed. */
+		@CcpJsonFieldValidatorArray(minSize = 0, maxSize = 67)
+		@CcpJsonCopyFieldValidationsFrom(VisJsonCommonsFields.class)
+		ddd,
 		/** Where the job posting came from, {@code endpoint} when absent. */
 		@CcpJsonFieldTypeString(allowedValuesEnum = VisJobPostingSource.class)
 		source,
@@ -96,7 +107,7 @@ public class VisBusinessSaveTheJobPostingThroughTheApi implements CcpBusiness {
 
 	/**
 	 * Saves the job posting.
-	 * @param json the user, the text and, when given, the seniorities
+	 * @param json the user, the text and, when given, the seniorities and the ddds
 	 * @return the {@code postId} of the job posting
 	 * @throws CcpErrorFlowDisturb with {@code locked}, {@code invalidText} or {@code withoutContact}
 	 */
@@ -148,8 +159,10 @@ public class VisBusinessSaveTheJobPostingThroughTheApi implements CcpBusiness {
 				.put(VisEntityJobPosting.Fields.posterEmail, posterEmail)
 				.put(VisEntityJobPosting.Fields.source, source);
 		CcpJsonRepresentation jobPostingWithTheSeniorities = putTheSeniorities(json, jobPosting);
+		List<Object> ddds = json.getAsObjectList(Fields.ddd);
+		CcpJsonRepresentation jobPostingWithTheDdds = jobPostingWithTheSeniorities.put(VisEntityJobPosting.Fields.ddd, ddds);
 		// the asynchronous writer publishes the record by its key: the postId goes calculated, as /salvarVaga does
-		CcpJsonRepresentation jobPostingWithTheId = VisEntityJobPosting.ENTITY.getJsonWithHandledPrimaryKey(jobPostingWithTheSeniorities);
+		CcpJsonRepresentation jobPostingWithTheId = VisEntityJobPosting.ENTITY.getJsonWithHandledPrimaryKey(jobPostingWithTheDdds);
 		VisEntityJobPosting.ENTITY.save(jobPostingWithTheId);
 		CcpJsonRepresentation postId = jobPostingWithTheId.getJsonPiece(VisEntityJobPosting.Fields.postId);
 		return postId;

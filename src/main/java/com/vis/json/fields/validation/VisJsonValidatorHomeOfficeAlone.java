@@ -10,7 +10,8 @@ import com.vis.entities.VisEntityResume;
  * Class-level rule of the regions of the resume ({@code VisEntityResume.Fields.ddd}): the home office (ddd 10) is chosen
  * alone or not at all, the same rule of the screen, where choosing the home office clears the regions and choosing a
  * region clears the home office. Until 2026-10-14 the backend accepted {@code [10, 11]}, a resume the screen cannot
- * build and showed with both marked. A resume without the field is left to the field rules, which already report it.
+ * build and showed with both marked. A resume without the field is left to the field rules, which already report it. Since 2026-12-17 it is also the rule of the {@code ddd} of
+ * a job posting.
  */
 public class VisJsonValidatorHomeOfficeAlone implements CcpJsonValidator {
 	/** The single instance: the class keeps no state. */

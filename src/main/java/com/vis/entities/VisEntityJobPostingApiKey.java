@@ -16,7 +16,8 @@ import com.jn.entities.fields.transformers.JnJsonTransformersFieldsEntityDefault
 /**
  * The API keys of the endpoint that saves job postings, {@code POST /resume/{email}/job-postings} of the vis API (since
  * 2026-12-16): a key is given to a robot that saves job postings, which sends it in the header {@code apiKey} instead of
- * the session of a login. A key is accepted only by that endpoint, only for the e-mail it was issued to (the one of the
+ * the session of a login; since 2026-12-17 also of the one that lists them by ddd, {@code GET
+ * /resume/{email}/job-postings/ddd/{ddd}}. A key is accepted only by those endpoints, only for the e-mail it was issued to (the one of the
  * path) and only until it expires (one year after it is issued). Only the SHA-256 of the key is kept, as the primary
  * key: the key itself is shown once, when it is issued (script 198), and a key lost is issued again. Deleting the record
  * revokes the key (the cache keeps it for at most 1 hour). Written only by the deploy scripts, never by the system.
