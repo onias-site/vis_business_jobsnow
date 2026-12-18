@@ -15,10 +15,11 @@ import com.vis.entities.VisEntityJobPosting;
 
 /**
  * The message of a job posting of {@code /saveJobPosting} in the groups of Telegram (since 2026-11-26) and of WhatsApp,
- * html of Telegram ({@link VisJobPostingPublishingTexts}): since 2026-12-16 the links of the other groups of job postings
- * as the header ({@link VisJobPostingPublishingTexts#header}, the footer until then), the text of the job posting
- * (escaped), the paragraph to the recruiters, with the count, the averages and the link of the resumes found when there
- * are resumes, and the paragraph to the candidates as the footer (the header from 2026-11-27 to 2026-12-16). Up to
+ * html of Telegram ({@link VisJobPostingPublishingTexts}): since 2026-12-17 the header to the candidates
+ * ({@link VisJobPostingPublishingTexts#opening}), the text of the job posting (escaped) and the footer: the paragraph to
+ * the recruiters, with the count, the averages and the link of the resumes found when there are resumes, the paragraph
+ * to the candidates and the links of the other groups of job postings ({@link VisJobPostingPublishingTexts#header}, the
+ * header from 2026-12-16 to 2026-12-17). Up to
  * {@value #TELEGRAM_LIMIT} characters it is one piece; longer (the text reaches 5,000), the header and the text go in as
  * many pieces as the limit asks, cut at a blank, and the footer (the paragraph to the recruiters and the one to the
  * candidates) in the last one, sent as answers to the first.
@@ -43,6 +44,8 @@ public class VisBusinessJobPostingPublishingMessage implements CcpBusiness {
 		GREATER_THAN { public String getValue() { return ">"; } },
 		GREATER_THAN_ESCAPED { public String getValue() { return "&gt;"; } },
 		SEMICOLON { public String getValue() { return ";"; } },
+		/** The bold of WhatsApp, before and after the bold text. */
+		ASTERISK { public String getValue() { return "*"; } },
 	}
 
 	/** The fields of the template of the recruiters. */
@@ -89,35 +92,41 @@ public class VisBusinessJobPostingPublishingMessage implements CcpBusiness {
 
 	/**
 	 * The whole message of the job posting in plain text, for a WhatsApp group (since 2026-12-17): the same header, text
-	 * and footer of the groups of Telegram, in one piece whatever its size ({@link VisWhatsAppText}).
+	 * and footer of the groups of Telegram, in one piece whatever its size ({@link VisWhatsAppText}), the header and the
+	 * footer in the bold of WhatsApp (an asterisk before and after each one).
 	 * @param jobPosting the record of {@code vis_job_posting}
 	 * @return the text ready to be sent
 	 */
 	public static String getWhatsAppText(CcpJsonRepresentation jobPosting) {
-		String body = getBody(jobPosting);
-		String footer = getFooter(jobPosting);
+		String openingHtml = VisJobPostingPublishingTexts.opening.getMessage(LANGUAGE);
+		VisWhatsAppText opening = new VisWhatsAppText(openingHtml);
+		String description = jobPosting.getAsString(VisEntityJobPosting.Fields.description);
+		String footerHtml = getFooter(jobPosting);
+		VisWhatsAppText footer = new VisWhatsAppText(footerHtml);
+		String asterisk = Constants.ASTERISK.getValue();
 		String paragraph = Constants.PARAGRAPH.getValue();
-		String whole = body + paragraph + footer;
-		VisWhatsAppText whatsAppText = new VisWhatsAppText(whole);
-		return whatsAppText.content;
+		String whole = asterisk + opening.content + asterisk + paragraph + description + paragraph + asterisk + footer.content + asterisk;
+		return whole;
 	}
 
 	/**
-	 * The header (since 2026-12-16 the links of the other groups) and the text of the job posting, escaped.
+	 * The header (since 2026-12-17 the one to the candidates; from 2026-12-16 the links of the other groups) and the text
+	 * of the job posting, escaped.
 	 * @param jobPosting the record
 	 * @return the first part of the message
 	 */
 	private static String getBody(CcpJsonRepresentation jobPosting) {
 		String description = jobPosting.getAsString(VisEntityJobPosting.Fields.description);
 		String escapedDescription = escape(description);
-		String otherGroups = VisJobPostingPublishingTexts.header.getMessage(LANGUAGE);
+		String opening = VisJobPostingPublishingTexts.opening.getMessage(LANGUAGE);
 		String paragraph = Constants.PARAGRAPH.getValue();
-		String body = otherGroups + paragraph + escapedDescription;
+		String body = opening + paragraph + escapedDescription;
 		return body;
 	}
 
 	/**
-	 * The paragraph to the recruiters and the one to the candidates (the footer since 2026-12-16).
+	 * The footer: the paragraph to the recruiters, the one to the candidates (since 2026-12-16) and the links of the other
+	 * groups (since 2026-12-17).
 	 * @param jobPosting the record
 	 * @return the last part of the message
 	 */
@@ -128,7 +137,8 @@ public class VisBusinessJobPostingPublishingMessage implements CcpBusiness {
 		String candidates = VisJobPostingPublishingTexts.candidates.getMessage(LANGUAGE, linkValues);
 		String recruiters = getRecruiters(jobPosting);
 		String paragraph = Constants.PARAGRAPH.getValue();
-		String footer = recruiters + paragraph + candidates;
+		String otherGroups = VisJobPostingPublishingTexts.header.getMessage(LANGUAGE);
+		String footer = recruiters + paragraph + candidates + paragraph + otherGroups;
 		return footer;
 	}
 

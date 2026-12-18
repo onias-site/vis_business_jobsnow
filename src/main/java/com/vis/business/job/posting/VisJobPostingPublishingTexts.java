@@ -14,15 +14,22 @@ import com.jn.utils.JnLanguage;
  */
 public enum VisJobPostingPublishingTexts implements JnSystemMessage {
 	/**
-	 * The header, above the text (since 2026-12-16; the footer, the last paragraph of the message, from 2026-11-27 to
-	 * 2026-12-16, and the header before that): since 2026-12-16 the links of the other groups of job postings (interns and
-	 * juniors, every area, technology), until then the request to forward the job posting. The name of the item is kept:
-	 * it is the key of its records in production.
+	 * The header, above the text (since 2026-12-17): to the candidates, the link of the tab Posts, with only the job
+	 * postings that match the resume, and the link of the resume, sent every day to 2 thousand recruiters.
+	 */
+	opening("<b>Muita vaga para olhar nesse grupo? <a href=\"https://onias.site/meus-dados/vagas?tab=posts\">veja só as que têm a ver com o seu cv</a>\nalém disso, enviamos seu cv para 2 mil rhs todos os dias, <a href=\"https://onias.site/meus-dados/meu-curriculo\">cadastre</a></b>.",
+			"<b>Too many job postings to look at in this group? <a href=\"https://onias.site/meus-dados/vagas?tab=posts\">see only the ones that match your resume</a>\nbesides, we send your resume to 2 thousand recruiters every day, <a href=\"https://onias.site/meus-dados/meu-curriculo\">sign up</a></b>."),
+	/**
+	 * The last paragraph of the footer (since 2026-12-17; the header, above the text, from 2026-12-16 to 2026-12-17, the
+	 * footer from 2026-11-27 to 2026-12-16, and the header before that): since 2026-12-16 the links of the other groups of
+	 * job postings (interns and juniors, every area, technology), until then the request to forward the job posting. The
+	 * name of the item is kept: it is the key of its records in production.
 	 */
 	header("Outras vagas\nJr, trainee e estágio: https://t.me/+s9crhLq_tLdhZmU5\nTodas as áreas: https://t.me/+fHU2a0vppVFlZTVh\nTecnologia: https://t.me/joinchat/q_PRgF_18n00NjEx",
 			"Other job postings\nJr, trainee and internship: https://t.me/+s9crhLq_tLdhZmU5\nAll areas: https://t.me/+fHU2a0vppVFlZTVh\nTechnology: https://t.me/joinchat/q_PRgF_18n00NjEx"),
 	/**
-	 * To the candidates: the footer, the last paragraph of the message (since 2026-12-16; the header, above the text, from
+	 * To the candidates: in the footer, before the links of the other groups since 2026-12-17 (the last paragraph of the
+	 * message from 2026-12-16 to 2026-12-17; the header, above the text, from
 	 * 2026-11-27 to 2026-12-16, and below the text before that), with the link of the user
 	 * bot, where the candidate receives the job postings on the phone (since 2026-12-04; from 2026-12-01 the link of the tab
 	 * Posts of the job postings of the candidate, until then the link of the data of the candidate); since 2026-12-04 a
