@@ -10,6 +10,7 @@ import com.jn.json.fields.validation.JnJsonCommonsFields;
 import com.vis.entities.VisEntityPosition;
 import com.vis.json.fields.validation.VisJsonValidatorPositionContactWhenInGroups;
 import com.vis.json.fields.validation.VisJsonValidatorPositionResumesEmailRequired;
+import com.vis.json.fields.validation.VisJsonValidatorPositionTechnologyNeedsSkills;
 import com.vis.json.fields.validation.VisJsonValidatorPositionUselessWithoutGroupsAndResumes;
 
 /**
@@ -21,7 +22,7 @@ import com.vis.json.fields.validation.VisJsonValidatorPositionUselessWithoutGrou
 @CcpJsonGlobalValidations(requiresAtLeastOne = {
 		@CcpJsonValidationFieldList(VisEntityPosition.SalaryType.class)
 }, customJsonValidators = {VisJsonValidatorPositionResumesEmailRequired.class, VisJsonValidatorPositionContactWhenInGroups.class,
-		VisJsonValidatorPositionUselessWithoutGroupsAndResumes.class})
+		VisJsonValidatorPositionUselessWithoutGroupsAndResumes.class, VisJsonValidatorPositionTechnologyNeedsSkills.class})
 public enum VisPositionOfTheRecruiterFields implements CcpJsonFieldName {
 	/** The e-mail of the logged-in user, the recruiter of the position. */
 	@CcpJsonCopyFieldValidationsFrom(JnJsonCommonsFields.class)

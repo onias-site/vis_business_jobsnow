@@ -35,9 +35,10 @@ public class VisBusinessClassifyTheAreaOfTheJobPosting implements CcpBusiness {
 
 	/**
 	 * The most skills a job posting of another area has: up to three skills (SAP, ERP and TOTVS, say) do not make it of
-	 * technology (since 2026-12-17, the user's choice; one until then).
+	 * technology (since 2026-12-17, the user's choice; one until then). The same limit holds for the area of technology
+	 * of {@code vis_position} ({@code VisJsonValidatorPositionTechnologyNeedsSkills}, since 2026-12-17).
 	 */
-	static final int MOST_SKILLS_OF_ANOTHER_AREA = 3;
+	public static final int MOST_SKILLS_OF_ANOTHER_AREA = 3;
 
 	/**
 	 * Classifies the job posting.
